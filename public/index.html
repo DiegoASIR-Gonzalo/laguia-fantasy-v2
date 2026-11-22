@@ -172,6 +172,7 @@
 .squad-value-filters{margin:10px 18px}
 #squad-pitch .pitch,#squad-pitch .pitch-players{min-height:470px}
 .pitch-data{display:grid;gap:2px;margin-top:3px;color:#f4f6fa;font-size:11px;line-height:1.2}
+.pitch-data>.pitch-difficulty{color:var(--tone,var(--chart-neutral));font-weight:600;white-space:normal}
 .lineup-edit-note{padding:0 14px;margin:0 0 8px}
 [data-lineup-drag]{cursor:grab}
 [data-lineup-drag]:active{cursor:grabbing}
@@ -2240,6 +2241,8 @@ function squadMetricColumns() {
 
 function squadPitchMetrics(p) {
  const ff=ffFor(p);
+ const difficulty=fixtureDifficulty(ff) ?? 'Sin dato';
+ const difficultyTone=fixtureDifficulties.get(ff?.difficulty)?.[1] ?? 'tone-flat';
  const rival=squadRival(p,ff);
  const short=rival?.length>10 ? (S.teams.find(t=>nameKey(t.name)===nameKey(rival))?.shortName ?? rival) : rival;
  const supplementary=S.squadMetric==='complete' ? null :
@@ -2247,6 +2250,7 @@ function squadPitchMetrics(p) {
  const variation = S.squadMetric==='complete'
   ? completePlayerValues(p,squadValuePeriod()).change : ff?.dailyChange ?? null;
  return `<span class="pitch-data">
+  <span class="pitch-difficulty ${difficultyTone}" title="Dificultad según FútbolFantasy">${e(difficulty)}</span>
   <span title="Probabilidad de titularidad">${probabilityLabel(p,ff)} tit.</span>
   <span title="${e(rival??'Próximo rival sin publicar')}">${short?'vs '+e(short):'Rival —'}</span>
   <span title="${e(deltaMoney(variation))}"><span class="screen-reader">Variación de valor </span>
