@@ -2623,33 +2623,36 @@ function demoRivalRoster(id) {
   });
 }
 
-function rivalRosterTable(roster) {
+function rivalRosterTable(roster, changes = new Map()) {
  if (!roster.length) return '<p class="hint">La plantilla está vacía.</p>';
  const players = roster.slice().sort((a,b) => a.position - b.position || b.points - a.points);
  return `<div class="rival-roster">
   <div class="table-scroll full-table rival-roster-scroll" tabindex="0" aria-label="Plantilla y cláusulas">
    <table><thead><tr><th scope="col">Jugador</th><th scope="col">Puntos</th>
-    <th scope="col">Valor</th><th scope="col">Cláusula</th><th scope="col">Estado</th><th scope="col">Acción</th>
+    <th scope="col">Valor</th><th scope="col">Variación diaria</th><th scope="col">Cláusula</th><th scope="col">Estado</th><th scope="col">Acción</th>
    </tr></thead>
    <tbody>${players.map(p => `<tr>
     <td>${playerCell(p)}</td><td>${fmtInteger(p.points)}<small>${num(p.average)} media</small></td>
-     <td>${formatMoney(p.value || null)}</td><td><strong>${clausePriceHtml(p)}</strong></td>
+     <td>${formatMoney(p.value || null)}</td><td>${signedMoney(changes.get(p.id) ?? ffFor(p)?.dailyChange ?? S.clauseMarket.dailyChanges?.get(p.id) ?? null)}</td><td><strong>${clausePriceHtml(p)}</strong></td>
     <td>${statText(clauseStatus(p))}</td><td>${ownPlayer(p) ? shieldControl(p) : clauseButton(p)}</td>
    </tr>`).join('')}</tbody></table>
   </div>
  </div>`;
 }
 
-function rivalReport(info, roster = null, error = '') {
+function rivalReport(info, roster = null, error = '', changes = new Map()) {
  const mine = info.id === S.teamId;
  const points = ownPoints();
  const gap = info.points === null || points === null || mine ? null : info.points - points;
  const value = info.value ?? (roster?.length ? roster.reduce((s,p) => s+p.value,0) : null);
+ const measured = (roster ?? []).map(p=>changes.get(p.id) ?? ffFor(p)?.dailyChange ?? S.clauseMarket.dailyChanges?.get(p.id) ?? null).filter(Number.isFinite);
+ const daily = measured.length ? measured.reduce((sum,value)=>sum+value,0) : null;
  const starter = roster?.slice().sort((a,b) => b.points-a.points).at(0);
  const tiles = [
   ['Posición', info.rank ? info.rank + 'º' : '—'], ['Puntos de liga',fmtInteger(info.points)],
   [info.livePoints === null ? 'Puntos última jornada' : 'Puntos en directo',fmtInteger(info.livePoints ?? info.weekPoints)],
   ['Valor del equipo',formatMoney(value)],
+  ['Variación diaria',signedMoney(daily)+(roster && measured.length<roster.length ? `<small class="muted">${measured.length ? 'Parcial · ' : ''}${measured.length}/${roster.length} jugadores con dato</small>` : '')],
  ];
  return `<div class="report-rival">
   <div class="profile-hero">
@@ -2663,7 +2666,7 @@ function rivalReport(info, roster = null, error = '') {
    <div class="rival-positions">${Object.entries(POS).map(([id,label]) => `<span class="badge">${label} ${roster.filter(p => p.position === Number(id)).length}</span>`).join('')}
     <span class="badge good">${icon('shield')} ${roster.filter(isShielded).length} blindados</span></div>
    ${starter ? `<p class="hint">Máximo anotador de la plantilla · ${e(starter.name)} (${fmtInteger(starter.points)} pts)</p>` : ''}
-   ${rivalRosterTable(roster)}</div>`
+   ${rivalRosterTable(roster,changes)}</div>`
    : error ? `<div class="error-inline">${e(error)} <button class="link-btn" data-rival="${e(info.id)}">Reintentar</button></div>`
    : '<div class="loading">Consultando plantilla y cláusulas…</div>'}
  </div>`;
@@ -2682,12 +2685,27 @@ async function openRival(id) {
  const initial = id === S.teamId ? S.roster : S.demo ? demoRivalRoster(id) : null;
  if (initial) S.rivalRosters.set(id,initial);
  const dialog = overlay(modalHeader('Perfil del mánager') + main(initial),true,'Perfil de ' + info.name,true);
- if (initial) return;
  try {
-  const roster = await leagueRoster(league,info);
+  const roster = initial ?? await leagueRoster(league,info);
    if (!sameLeague(league) || S.rivalRosters!==rosters || !dialog.isConnected) return;
   S.rivalRosters.set(id,roster);
   $('.report-body',dialog).innerHTML = rivalReport(info,roster);
+  const changes = new Map();
+  const current = () => sameLeague(league) && S.rivalRosters===rosters && dialog.isConnected;
+  const paint = () => { if(current()) $('.report-body',dialog).innerHTML = rivalReport(info,roster,'',changes); };
+  const slugs = [...new Set(roster.map(ffTeamSlug).filter(Boolean))];
+  for(let i=0;i<slugs.length && current();i+=4) {
+   await Promise.allSettled(slugs.slice(i,i+4).map(loadFfTeam));
+   paint();
+  }
+  const missing = roster.filter(p=>!Number.isFinite(ffFor(p)?.dailyChange) && !Number.isFinite(S.clauseMarket.dailyChanges?.get(p.id)));
+  for(let i=0;i<missing.length && current();i+=4) {
+   await Promise.allSettled(missing.slice(i,i+4).map(async p=>{
+    const change = latestDailyChange(await marketHistoryFor(p.id));
+    if(current() && change!==null) changes.set(p.id,change);
+   }));
+   paint();
+  }
  } catch (error) {
   if (dialog.isConnected) $('.report-body',dialog).innerHTML = rivalReport(info,null,error.message);
  }
