@@ -280,6 +280,20 @@
 .assistant-summary{display:flex;gap:7px 15px;align-items:baseline;flex-wrap:wrap;margin:0 0 12px}
 .assistant-summary strong{font-variant-numeric:tabular-nums}
 .assistant-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:10px}
+
+.smart-signing-report{display:grid;gap:12px}
+.smart-signing-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 16px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.smart-signing-summary span,.smart-signing-card dt{color:var(--muted);font-size:.77rem}
+.smart-signing-cards{display:grid;gap:10px;min-width:0}
+.smart-signing-card{padding:12px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.smart-signing-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.smart-signing-card .player-cell{white-space:normal;text-align:left;overflow-wrap:anywhere;min-width:0}
+.smart-signing-gain{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:999px;font-size:.78rem}
+.smart-signing-impact{margin:8px 0 0;overflow-wrap:anywhere}
+.smart-signing-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:7px;margin:12px 0 0}
+.smart-signing-card dl>div{min-width:0;padding:8px;background:var(--panel);border-radius:6px}
+.smart-signing-card dd{margin:3px 0 0;font-weight:650;overflow-wrap:anywhere}
+
 .assistant-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
 .assistant-card header,.assistant-card footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .assistant-card .player-cell{min-width:0;max-width:100%;text-align:left}
@@ -3005,7 +3019,7 @@ function assistantPurchaseOptions(state) {
   const projected = ['injured','suspended'].includes(p.status)?null:estimate(candidate,S.risk);
   const next = projected===null ? null : optimize([...S.roster,candidate],'auto',S.risk,S.locked);
   const gain = assistantDifference(next,baseline);
-  rows.push({p,amount,probability,projected,gain,protection,completesLineup:!baseline && !!next});
+  rows.push({p,amount,probability,projected,gain,protection,completesLineup:!baseline && !!next,baseline,next});
  }
  return rows.sort((a,b)=>state.order==='price' ? a.amount-b.amount || b.p.points-a.p.points :
   Number(b.completesLineup)-Number(a.completesLineup) || (b.gain??-1)-(a.gain??-1) ||
@@ -3025,13 +3039,27 @@ function smartSigningRows() {
  }).slice(0,5);
 }
 
+function smartSigningImpact(row) {
+ const {baseline,next,completesLineup,p} = row;
+ if (completesLineup) return 'Con el fichaje puedes montar un ' + next.formation + '.';
+ if (!baseline || !next) return '';
+ if (baseline.formation!==next.formation) return 'Cambio de esquema: ' + baseline.formation + ' → ' + next.formation + '.';
+ const nextIds = new Set(next.players.map(player=>player.id));
+ const out = baseline.players.filter(player=>!nextIds.has(player.id));
+ return out.length===1 && nextIds.has(p.id) ? 'Entraría por ' + out[0].name + ' en el once.' : '';
+}
+
 function smartSigningCard(row) {
- const {p,amount,probability,projected,gain,completesLineup} = row;
- return `<article class="assistant-card" data-smart-signing-player="${e(p.id)}">
-  <header>${playerCell(p)}<strong>${fmtFull(amount)}</strong></header>
-  <p class="hint">${isLeagueListing(p)?'Puja mínima':'Precio de salida'} · ${probability==null?'Titularidad sin confirmar':fmtPercent(probability)+' de titularidad'}</p>
-  <p class="hint green">${completesLineup?'Completa un once válido':assistantPoints(gain)+' en el once'}</p>
-  <p class="hint">${num(projected)} pts proyectados · Te quedarían ${fmtFull(S.balance-amount)} al precio mostrado.</p>
+ const {p,amount,probability,gain,completesLineup} = row;
+ const impact = smartSigningImpact(row);
+ return `<article class="smart-signing-card" data-smart-signing-player="${e(p.id)}">
+  <header>${playerCell(p)}<strong class="smart-signing-gain green">${completesLineup?'Completa el once':assistantPoints(gain)+' en el once'}</strong></header>
+  ${impact?`<p class="smart-signing-impact">${e(impact)}</p>`:''}
+  <dl>
+   <div><dt>${isLeagueListing(p)?'Puja mínima':'Precio de salida'}</dt><dd>${fmtFull(amount)}</dd></div>
+   <div><dt>Saldo restante</dt><dd>${fmtFull(S.balance-amount)}</dd></div>
+   <div><dt>Titularidad estimada</dt><dd>${probability==null?'Sin confirmar':fmtPercent(probability)}</dd></div>
+  </dl>
  </article>`;
 }
 
@@ -3043,10 +3071,10 @@ function openSmartSigning() {
   : !Number.isFinite(S.balance)?'No se ha podido confirmar tu saldo. Actualiza la liga y vuelve a probar.'
   : S.balance<=0?'No tienes saldo disponible para recomendarte una compra.'
   : 'No veo una mejora clara de tu once que puedas pagar con el saldo actual y los datos disponibles.';
- overlay(modalHeader('Fichaje inteligente')+`<div class="report-body" data-smart-signing-report>
-  <p>${S.demo?'Mercado de demostración · ':''}Saldo disponible: ${fmtFull(S.balance)}.</p>
-  ${rows.length?`<div class="assistant-cards">${rows.map(smartSigningCard).join('')}</div>`:assistantEmpty(empty)}
-  <p class="hint">Solo analiza anuncios activos de tu liga. Ordena por mejora del once y tiene en cuenta el precio mínimo; el importe final puede ser mayor. No se envía ninguna puja ni oferta.</p>
+ overlay(modalHeader('Fichaje inteligente')+`<div class="report-body smart-signing-report" data-smart-signing-report>
+  <div class="smart-signing-summary"><span>${S.demo?'Demo · ':''}Saldo disponible</span><strong>${Number.isFinite(S.balance)?fmtFull(S.balance):'Sin confirmar'}</strong></div>
+  ${rows.length?`<div class="smart-signing-cards">${rows.map(smartSigningCard).join('')}</div>`:assistantEmpty(empty)}
+  <p class="hint">Solo analiza anuncios activos de tu liga. El saldo restante se calcula al precio mostrado. La puja final puede ser mayor. No se envía ninguna puja ni oferta.</p>
  </div>`,true,'Fichaje inteligente',true);
 }
 
