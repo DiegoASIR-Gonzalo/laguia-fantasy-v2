@@ -35,6 +35,11 @@ Cambiar `SESSION_SECRET` invalida las sesiones existentes. Cerrar sesión borra 
 
 El asistente usa un motor estadístico local. La proyección base combina 60% media de temporada y 40% últimas cinco jornadas, ajustadas por titularidad. La demo identifica sus ligas, saldo y clasificación como ejemplos. El simulador calcula presupuestos y las operaciones reales pasan por una confirmación. Asistente, Resumen y Radar usan el mercado y la plantilla de la liga activa para las recomendaciones. El seguimiento y los avisos descartados se guardan en este navegador por cuenta y liga. Los avisos se actualizan al consultar la aplicación.
 
+### Fichaje inteligente y Modo Dot
+
+- **Mercado → Mercado de mi liga → Fichaje inteligente** compara anuncios vigentes con tu once y saldo. Solo sugiere mejoras claras y muestra el precio de partida y el saldo restante; no envía pujas ni ofertas.
+- **Modo Dot → Preparar vista de solo lectura** prepara en esta sesión una vista de plantilla, saldo, mercado, protecciones, rivales con alias y calendario. Puedes revisar y descargar el JSON antes de adjuntarlo al asistente. No contiene credenciales ni datos de sesión; contiene datos de tu liga, así que comparte la copia únicamente con quien tú decidas. La vista no activa avisos automáticos.
+
 ## Fuentes y límites de validación
 
 El catálogo, los datos de liga y las operaciones usan la API de LALIGA Fantasy (`fantasy-api.llt-services.com/api`). La titularidad usa el endpoint público de la web original (`laguia-fantasy.vercel.app/api/titularidad`). Las estadísticas ampliadas se consultan en las alineaciones públicas de FútbolFantasy y se vinculan por equipo y nombre. La variación diaria de valor sale de FútbolFantasy y, cuando ese dato falta, del histórico de mercado de LALIGA (`/api/daily-changes`, agrupado en segundo plano para no bloquear la clasificación). Los campos sin coincidencia aparecen con un guion. Se indica fecha/jornada de las fuentes y se excluyen probabilidades de otra jornada al calcular proyecciones.

@@ -444,7 +444,7 @@ const brand=()=>`<div class="brand"><span class="brand-symbol" aria-hidden="true
 function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 let S={screen:'auth',tab:'overview',auth:{authenticated:false},demo:false,loginStep:false,remember:true,leagues:[],league:null,players:[],teams:[],squadMetric:'complete',reward:null,rivalRosters:new Map(),recentTrades:new Map(),probabilities:{},ffUpdated:null,dataAt:null,live:false,roster:[],standings:[],market:[],balance:null,teamId:null,week:BOOTSTRAP?.week||{},calendar:[],errors:[],formation:'auto',risk:'balanced',lineup:null,locked:[],search:'',position:'all',sort:'points',page:0,marketTab:'all',marketSeller:'grouped',watch:[],settings:readLocal('lg-v2-settings',{injuries:true,probabilities:true,deadline:true}),dismissed:[],preferencesKey:null,assistant:null,budget:0,compareA:'',compareB:'',calendarWeek:null};
-const views={overview:['Resumen','Tu centro de mando'],squad:['Mi plantilla','Un once con ventaja'],market:['Mercado','Encuentra tu próximo acierto'],rivals:['Rivales','Conoce a tu competencia'],calendar:['Calendario','La jornada, bajo control'],coach:['Asistente','Mi liga'],radar:['Radar inteligente','Ve un paso por delante'],alerts:['Alertas','Que no se te escape nada'],settings:['Ajustes','A tu manera']};
+const views={overview:['Resumen','Tu centro de mando'],squad:['Mi plantilla','Un once con ventaja'],market:['Mercado','Encuentra tu próximo acierto'],rivals:['Rivales','Conoce a tu competencia'],calendar:['Calendario','La jornada, bajo control'],coach:['Asistente','Mi liga'],dot:['Modo Dot','Datos para tu asistente'],radar:['Radar inteligente','Ve un paso por delante'],alerts:['Alertas','Que no se te escape nada'],settings:['Ajustes','A tu manera']};
 let dataReady=null,toastTimer,focusBefore;
 const requestTimeout = ms => typeof AbortSignal!=='undefined' && typeof AbortSignal.timeout==='function' ? AbortSignal.timeout(ms) : null;
 async function api(path,options={}){
@@ -810,9 +810,9 @@ async function loadPrivateLeague() {
  if (S.tab === 'squad') void loadSquadStats();
 }
 const nav=(key,name,ico,extra='')=>`<button class="nav-item ${S.tab===key?'active':''}" data-tab="${key}" ${S.tab===key?'aria-current="page"':''}>${icon(ico)}<span>${name}</span>${extra}</button>`;
-function shellView(){const title=views[S.tab]?.[0]||'Resumen';return `<aside class="sidebar" id="sidebar">${brand()}<button class="league-switch" data-action="leagues">${icon('trophy')}<span><strong>${e(S.league?.name)}</strong><small>${S.demo?'Liga de demostración':'LALIGA Fantasy'}</small></span>${icon('down','chevron')}</button><p class="nav-label">MI COMPETICIÓN</p><nav class="nav-group" aria-label="Mi competición">${nav('overview','Resumen','grid')}${nav('squad','Mi plantilla','shirt')}${nav('market','Mercado','arrows')}${nav('rivals','Rivales','users')}${nav('calendar','Calendario','calendar')}</nav><p class="nav-label">MI VENTAJA</p><nav class="nav-group" aria-label="Mi ventaja">${nav('coach','Asistente','spark')}${nav('radar','Radar inteligente','radar')}${nav('alerts','Alertas','bell',alertItems().length?`<span class="nav-count">${alertItems().length}</span>`:'')}</nav><div class="side-bottom"><div class="side-tip"><span>${icon('bolt')} Cada decisión suma.</span><p>Descubre dónde puedes ganar puntos esta jornada.</p><button class="link-btn" data-tab="coach">Abrir asistente ${icon('arrow')}</button></div><div class="side-profile"><div class="avatar-letter">${S.demo?'TU':e((S.auth.managerName||'M').slice(0,2).toUpperCase())}</div><div><div class="name">${S.demo?'Tu equipo':e(S.auth.managerName||'Mi cuenta')}</div><small>${S.demo?'Explorando la demo':'Cuenta conectada'}</small></div><button data-tab="settings" aria-label="Ajustes">${icon('sliders')}</button></div></div></aside><div class="shell"><header class="topbar"><div style="display:flex;align-items:center;gap:11px"><button class="icon-btn mobile-menu" data-action="menu" aria-label="Abrir navegación">${icon('menu')}</button><div class="breadcrumb"><span>Mi competición</span>${icon('chevron')}<strong>${title}</strong></div></div><div class="top-actions"><span class="badge">${S.live?'<span class="dot green"></span> Datos sincronizados':'<span class="dot amber"></span> Última copia disponible'}</span><button class="icon-btn" data-action="global-search" aria-label="Buscar jugadores">${icon('search')}</button><button class="icon-btn" data-tab="alerts" aria-label="Ver alertas">${icon('bell')}</button><span class="divider"></span><button class="top-round" data-action="my-profile" aria-label="Mi perfil">${S.demo?'TU':e((S.auth.managerName||'M').slice(0,2).toUpperCase())}</button></div></header><main class="content" id="main-content">${S.demo?`<div class="demo-strip">${icon('info')} <span>Demo · Ligas y saldo de ejemplo. Estadísticas públicas ${S.live?'consultadas en la API':'de la última copia'}.</span><button data-action="connect">Conectar mi cuenta ${icon('arrow')}</button></div>`:''}${S.errors.length?`<div class="error-inline" style="margin-bottom:15px">Sin actualizar: ${e(S.errors.join(', '))}. Se conserva la última copia disponible. <button class="link-btn" data-action="refresh">Reintentar</button></div>`:''}${S.privateErrors?.length?`<div class="error-inline" style="margin-bottom:15px">${S.privateErrors.map(e).join('<br>')} <button class="link-btn" data-action="refresh">Reintentar</button></div>`:''}${[...S.roster,...S.market].some(p=>p.probabilityMismatch)?`<div class="model-note" style="margin:0 0 16px"><strong>Titularidad pendiente de la jornada actual.</strong> La fuente está publicando otra jornada. Sus porcentajes siguen identificados por fecha y jornada, y se excluyen de las proyecciones actuales.</div>`:""}${pageHead()}${S.leagueLoading?'<div class="panel loading">Cargando tu liga y preparando el análisis…</div>':pageView()}<div class="source-line"><span><a href="https://fantasy.laliga.com/" target="_blank" rel="noopener">LALIGA Fantasy</a> · <a href="https://www.futbolfantasy.com/" target="_blank" rel="noopener">FútbolFantasy</a> · ${S.dataAt?'Consulta '+new Date(S.dataAt).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pendiente de sincronizar'}</span><span>Las proyecciones son estimaciones estadísticas, no resultados garantizados.</span></div></main><footer class="app-footer">LAGUÍA · Fantasy Intelligence · Creada para los que juegan cada jornada.</footer></div><nav class="mobile-nav" aria-label="Navegación principal">${[['overview','Inicio','grid'],['squad','Plantilla','shirt'],['market','Mercado','arrows'],['coach','Asistente','spark'],['radar','Radar','radar']].map(([k,n,i])=>`<button class="${S.tab===k?'active':''} ${k==='coach'?'coach-nav':''}" data-tab="${k}">${icon(i)}<span>${n}</span></button>`).join('')}</nav>`}
-function pageHead(){const titles={overview:'Cada punto cuenta.',squad:'Tu once. Tu ventaja.',market:'El próximo acierto está aquí.',rivals:'Mira más allá de tu equipo.',calendar:'Prepara la próxima jornada.',coach:'Asistente de tu liga',radar:'El talento que otros no ven.',alerts:'Anticípate al resto.',settings:'Todo bajo tu control.'};const descriptions={overview:'Todo lo que necesitas para dar el siguiente paso en tu liga.',squad:'Combina tu criterio con datos y encuentra tu mejor alineación.',market:'Compara rendimiento, probabilidad y precio antes de fichar.',rivals:'Clasificación y distancia con tus rivales, en un vistazo.',calendar:'Horarios oficiales y tus jugadores en cada partido.',coach:'Elige qué quieres hacer con tu equipo.',radar:'Detecta oportunidades con criterios que puedes comprobar.',alerts:'Los riesgos de tu plantilla, ordenados para actuar.',settings:'Cuenta, sesión y preferencias de este dispositivo.'};return `<div class="page-head"><div><div class="eyebrow">${S.tab==='overview'?'TU CENTRO DE MANDO · JORNADA '+(S.week.weekNumber||'—'):views[S.tab][1].toUpperCase()}</div><h1>${titles[S.tab]}</h1><p>${descriptions[S.tab]}</p></div><div class="head-actions">${S.tab==='overview'?`<button class="btn subtle" data-action="export">${icon('download')} Mi plan</button><button class="btn primary" data-tab="coach">${icon('spark')} Mi asistente</button>`:S.tab==='squad'?`<button class="btn primary" data-action="optimize">${icon('spark')} Optimizar once</button>`:S.tab==='calendar'?`<button class="btn subtle" data-action="export-calendar">${icon('download')} Exportar .ics</button>`:`<button class="btn subtle" data-action="refresh">${icon('refresh')} Actualizar</button>`}</div></div>`}
-function pageView(){return ({overview:overviewView,squad:squadView,market:marketView,rivals:rivalsView,calendar:calendarView,coach:assistantView,radar:radarView,alerts:alertsView,settings:settingsView}[S.tab]||overviewView)()}
+function shellView(){const title=views[S.tab]?.[0]||'Resumen';return `<aside class="sidebar" id="sidebar">${brand()}<button class="league-switch" data-action="leagues">${icon('trophy')}<span><strong>${e(S.league?.name)}</strong><small>${S.demo?'Liga de demostración':'LALIGA Fantasy'}</small></span>${icon('down','chevron')}</button><p class="nav-label">MI COMPETICIÓN</p><nav class="nav-group" aria-label="Mi competición">${nav('overview','Resumen','grid')}${nav('squad','Mi plantilla','shirt')}${nav('market','Mercado','arrows')}${nav('rivals','Rivales','users')}${nav('calendar','Calendario','calendar')}</nav><p class="nav-label">MI VENTAJA</p><nav class="nav-group" aria-label="Mi ventaja">${nav('coach','Asistente','spark')}${nav('dot','Modo Dot','spark')}${nav('radar','Radar inteligente','radar')}${nav('alerts','Alertas','bell',alertItems().length?`<span class="nav-count">${alertItems().length}</span>`:'')}</nav><div class="side-bottom"><div class="side-tip"><span>${icon('bolt')} Cada decisión suma.</span><p>Descubre dónde puedes ganar puntos esta jornada.</p><button class="link-btn" data-tab="coach">Abrir asistente ${icon('arrow')}</button></div><div class="side-profile"><div class="avatar-letter">${S.demo?'TU':e((S.auth.managerName||'M').slice(0,2).toUpperCase())}</div><div><div class="name">${S.demo?'Tu equipo':e(S.auth.managerName||'Mi cuenta')}</div><small>${S.demo?'Explorando la demo':'Cuenta conectada'}</small></div><button data-tab="settings" aria-label="Ajustes">${icon('sliders')}</button></div></div></aside><div class="shell"><header class="topbar"><div style="display:flex;align-items:center;gap:11px"><button class="icon-btn mobile-menu" data-action="menu" aria-label="Abrir navegación">${icon('menu')}</button><div class="breadcrumb"><span>Mi competición</span>${icon('chevron')}<strong>${title}</strong></div></div><div class="top-actions"><span class="badge">${S.live?'<span class="dot green"></span> Datos sincronizados':'<span class="dot amber"></span> Última copia disponible'}</span><button class="icon-btn" data-action="global-search" aria-label="Buscar jugadores">${icon('search')}</button><button class="icon-btn" data-tab="alerts" aria-label="Ver alertas">${icon('bell')}</button><span class="divider"></span><button class="top-round" data-action="my-profile" aria-label="Mi perfil">${S.demo?'TU':e((S.auth.managerName||'M').slice(0,2).toUpperCase())}</button></div></header><main class="content" id="main-content">${S.demo?`<div class="demo-strip">${icon('info')} <span>Demo · Ligas y saldo de ejemplo. Estadísticas públicas ${S.live?'consultadas en la API':'de la última copia'}.</span><button data-action="connect">Conectar mi cuenta ${icon('arrow')}</button></div>`:''}${S.errors.length?`<div class="error-inline" style="margin-bottom:15px">Sin actualizar: ${e(S.errors.join(', '))}. Se conserva la última copia disponible. <button class="link-btn" data-action="refresh">Reintentar</button></div>`:''}${S.privateErrors?.length?`<div class="error-inline" style="margin-bottom:15px">${S.privateErrors.map(e).join('<br>')} <button class="link-btn" data-action="refresh">Reintentar</button></div>`:''}${[...S.roster,...S.market].some(p=>p.probabilityMismatch)?`<div class="model-note" style="margin:0 0 16px"><strong>Titularidad pendiente de la jornada actual.</strong> La fuente está publicando otra jornada. Sus porcentajes siguen identificados por fecha y jornada, y se excluyen de las proyecciones actuales.</div>`:""}${pageHead()}${S.leagueLoading?'<div class="panel loading">Cargando tu liga y preparando el análisis…</div>':pageView()}<div class="source-line"><span><a href="https://fantasy.laliga.com/" target="_blank" rel="noopener">LALIGA Fantasy</a> · <a href="https://www.futbolfantasy.com/" target="_blank" rel="noopener">FútbolFantasy</a> · ${S.dataAt?'Consulta '+new Date(S.dataAt).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pendiente de sincronizar'}</span><span>Las proyecciones son estimaciones estadísticas, no resultados garantizados.</span></div></main><footer class="app-footer">LAGUÍA · Fantasy Intelligence · Creada para los que juegan cada jornada.</footer></div><nav class="mobile-nav" aria-label="Navegación principal">${[['overview','Inicio','grid'],['squad','Plantilla','shirt'],['market','Mercado','arrows'],['coach','Asistente','spark'],['radar','Radar','radar']].map(([k,n,i])=>`<button class="${S.tab===k?'active':''} ${k==='coach'?'coach-nav':''}" data-tab="${k}">${icon(i)}<span>${n}</span></button>`).join('')}</nav>`}
+function pageHead(){const titles={overview:'Cada punto cuenta.',squad:'Tu once. Tu ventaja.',market:'El próximo acierto está aquí.',rivals:'Mira más allá de tu equipo.',calendar:'Prepara la próxima jornada.',coach:'Asistente de tu liga',dot:'Tu liga, en solo lectura.',radar:'El talento que otros no ven.',alerts:'Anticípate al resto.',settings:'Todo bajo tu control.'};const descriptions={overview:'Todo lo que necesitas para dar el siguiente paso en tu liga.',squad:'Combina tu criterio con datos y encuentra tu mejor alineación.',market:'Compara rendimiento, probabilidad y precio antes de fichar.',rivals:'Clasificación y distancia con tus rivales, en un vistazo.',calendar:'Horarios oficiales y tus jugadores en cada partido.',coach:'Elige qué quieres hacer con tu equipo.',dot:'Comparte solo los datos que tú elijas.',radar:'Detecta oportunidades con criterios que puedes comprobar.',alerts:'Los riesgos de tu plantilla, ordenados para actuar.',settings:'Cuenta, sesión y preferencias de este dispositivo.'};return `<div class="page-head"><div><div class="eyebrow">${S.tab==='overview'?'TU CENTRO DE MANDO · JORNADA '+(S.week.weekNumber||'—'):views[S.tab][1].toUpperCase()}</div><h1>${titles[S.tab]}</h1><p>${descriptions[S.tab]}</p></div><div class="head-actions">${S.tab==='overview'?`<button class="btn subtle" data-action="export">${icon('download')} Mi plan</button><button class="btn primary" data-tab="coach">${icon('spark')} Mi asistente</button>`:S.tab==='squad'?`<button class="btn primary" data-action="optimize">${icon('spark')} Optimizar once</button>`:S.tab==='calendar'?`<button class="btn subtle" data-action="export-calendar">${icon('download')} Exportar .ics</button>`:`<button class="btn subtle" data-action="refresh">${icon('refresh')} Actualizar</button>`}</div></div>`}
+function pageView(){return ({overview:overviewView,squad:squadView,market:marketView,rivals:rivalsView,calendar:calendarView,coach:assistantView,dot:dotModeView,radar:radarView,alerts:alertsView,settings:settingsView}[S.tab]||overviewView)()}
 function available() {
  if (!S.teamId) return [];
  const owned = new Set(S.roster.map(p=>p.id));
@@ -1332,7 +1332,7 @@ function marketTrendCell(p) {
  const change = marketDailyChange(p);
  return `<td class="market-delta ${change>0?'green':change<0?'amber':''}">${deltaMoney(change)}</td>`;
 }
-function marketView(){if(isClauseTab())return marketNav()+clauseMarketView();const list=marketFiltered();S.page=Math.min(S.page,Math.max(0,Math.ceil(list.length/marketPageSize)-1));const players=marketPage(list);return `${marketNav()}<section class="panel"><div class="toolbar"><div class="search">${icon('search')}<input id="market-search" type="search" value="${e(S.search)}" placeholder="Busca un jugador o un equipo…" aria-label="Buscar jugador o equipo"></div><div class="pills">${[['all','Todos'],['1','POR'],['2','DEF'],['3','MED'],['4','DEL']].map(([k,v])=>`<button class="pill ${S.position===k?'active':''}" data-position="${k}">${v}</button>`).join('')}</div>${S.marketTab==='league'?`<select id="market-seller" aria-label="Vendedor">
+function marketView(){if(isClauseTab())return marketNav()+clauseMarketView();const list=marketFiltered();S.page=Math.min(S.page,Math.max(0,Math.ceil(list.length/marketPageSize)-1));const players=marketPage(list);return `${marketNav()}<section class="panel">${S.marketTab==='league'?`<div class="panel-head"><h2>Mercado de mi liga</h2><button class="btn primary small" data-action="smart-signing" ${S.leagueLoading?'disabled':''}>${icon('spark')} Fichaje inteligente</button></div>`:''}<div class="toolbar"><div class="search">${icon('search')}<input id="market-search" type="search" value="${e(S.search)}" placeholder="Busca un jugador o un equipo…" aria-label="Buscar jugador o equipo"></div><div class="pills">${[['all','Todos'],['1','POR'],['2','DEF'],['3','MED'],['4','DEL']].map(([k,v])=>`<button class="pill ${S.position===k?'active':''}" data-position="${k}">${v}</button>`).join('')}</div>${S.marketTab==='league'?`<select id="market-seller" aria-label="Vendedor">
  ${[['grouped','Todos · LaLiga primero'],['league','Solo LaLiga'],['manager','Solo mánagers'],['all','Todos · Sin agrupar']].map(([key,label])=>`<option value="${key}" ${S.marketSeller===key?'selected':''}>${label}</option>`).join('')}
  </select>`:''}<label class="screen-reader" for="market-sort">Ordenar jugadores</label><select id="market-sort">${[['points','Puntos totales'],['expected','Proyección de puntos'],['average','Media de puntos'],['recent','Forma reciente'],['prob','Probabilidad de titular'],['value','Valor de mercado ↓'],['cheap','Valor de mercado ↑'],['efficiency','Puntos por millón'],['rise','Mayor subida diaria'],['fall','Mayor bajada diaria'],...(S.marketTab==='league'?[['priceAsc','Menor precio de salida'],['priceDesc','Mayor precio de salida']]:[])].map(([k,v])=>`<option value="${k}" ${S.sort===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="comparison-bar">${icon('compare')} <span>Una decisión. Dos opciones.</span><select id="compare-a" aria-label="Primer jugador para comparar"><option value="">Jugador A</option>${playerOptions(S.compareA)}</select><span>vs.</span><select id="compare-b" aria-label="Segundo jugador para comparar"><option value="">Jugador B</option>${playerOptions(S.compareB)}</select><button class="btn small" data-action="compare">Comparar ${icon('arrow')}</button></div><div id="market-results">${tableHtml(players,S.marketTab==='league'?'league':'full')}</div>${marketPagination(list.length)}</section><div class="model-note"><strong>Decide con contexto.</strong> La proyección combina media de temporada (60%), últimas cinco jornadas (40%) y probabilidad de titularidad. Un guion indica que falta un dato. ${S.marketTab==='league'?(S.demo?'Anuncios de ejemplo.':'Pulsa Pujar para revisar y confirmar el importe.'):'Catálogo de la competición. Abre la ficha para consultar el propietario en tu liga.'}</div><div class="budget-box">${icon('wallet')}<label for="planner-budget">Tu límite para planificar un fichaje<p>Simula un presupuesto para el asistente.</p></label><input id="planner-budget" type="number" min="0" step="0.1" value="${numRaw(S.budget/1e6)}" aria-label="Presupuesto en millones de euros"><span class="muted">M €</span><button class="btn small" data-action="budget-analyze">${icon('spark')} Analizar</button></div>`}
 function numRaw(n){return Number.isFinite(n)?String(Math.round(n*10)/10):'0'}
@@ -3012,6 +3012,44 @@ function assistantPurchaseOptions(state) {
    (b.projected??-1)-(a.projected??-1) || a.amount-b.amount);
 }
 
+function smartSigningRows() {
+ if (!Number.isFinite(S.balance) || S.balance<=0 ||
+     S.privateErrors?.some(error=>error==='No se pudo cargar el mercado.' || error==='No se pudo cargar tu plantilla.')) return [];
+ const rows = assistantPurchaseOptions({source:'league',position:'all',funding:'balance',budget:null,order:'fit'});
+ const seen = new Set();
+ return rows.filter(row=>{
+  if (seen.has(row.p.id) || ['injured','suspended','doubtful'].includes(row.p.status) ||
+      !(row.projected>0) || (!row.completesLineup && !(row.gain>0))) return false;
+  seen.add(row.p.id);
+  return true;
+ }).slice(0,5);
+}
+
+function smartSigningCard(row) {
+ const {p,amount,probability,projected,gain,completesLineup} = row;
+ return `<article class="assistant-card" data-smart-signing-player="${e(p.id)}">
+  <header>${playerCell(p)}<strong>${fmtFull(amount)}</strong></header>
+  <p class="hint">${isLeagueListing(p)?'Puja mínima':'Precio de salida'} · ${probability==null?'Titularidad sin confirmar':fmtPercent(probability)+' de titularidad'}</p>
+  <p class="hint green">${completesLineup?'Completa un once válido':assistantPoints(gain)+' en el once'}</p>
+  <p class="hint">${num(projected)} pts proyectados · Te quedarían ${fmtFull(S.balance-amount)} al precio mostrado.</p>
+ </article>`;
+}
+
+function openSmartSigning() {
+ if (S.marketTab!=='league'||S.leagueLoading) return;
+ const stale = S.privateErrors?.some(error=>error==='No se pudo cargar el mercado.' || error==='No se pudo cargar tu plantilla.');
+ const rows = smartSigningRows();
+ const empty = stale?'No se pudo actualizar el mercado o tu plantilla. Actualiza la liga y vuelve a probar.'
+  : !Number.isFinite(S.balance)?'No se ha podido confirmar tu saldo. Actualiza la liga y vuelve a probar.'
+  : S.balance<=0?'No tienes saldo disponible para recomendarte una compra.'
+  : 'No veo una mejora clara de tu once que puedas pagar con el saldo actual y los datos disponibles.';
+ overlay(modalHeader('Fichaje inteligente')+`<div class="report-body" data-smart-signing-report>
+  <p>${S.demo?'Mercado de demostración · ':''}Saldo disponible: ${fmtFull(S.balance)}.</p>
+  ${rows.length?`<div class="assistant-cards">${rows.map(smartSigningCard).join('')}</div>`:assistantEmpty(empty)}
+  <p class="hint">Solo analiza anuncios activos de tu liga. Ordena por mejora del once y tiene en cuenta el precio mínimo; el importe final puede ser mayor. No se envía ninguna puja ni oferta.</p>
+ </div>`,true,'Fichaje inteligente',true);
+}
+
 function assistantPurchaseCard(row) {
  const {p,amount,probability,gain,protection,completesLineup} = row;
  const label = protection?'Cláusula':isLeagueListing(p)?'Puja desde':'Precio de salida';
@@ -3766,6 +3804,67 @@ async function saveLineup(button) {
  }
 }
 function download(name,content,type='text/plain;charset=utf-8'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const dotModeCopies = new WeakMap();
+const dotText = value => typeof value === 'string' ? value.trim().slice(0,120) || null : null;
+const dotNum = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
+const dotDate = value => {
+ const time = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN;
+ if (!Number.isFinite(time) || Math.abs(time)>8640000000000000) return null;
+ return new Date(time).toISOString();
+};
+function dotModeSnapshot(now = Date.now()) {
+ const errors = S.privateErrors ?? [];
+ const rosterAvailable = !!S.demo || (!!S.teamId && !errors.includes('No se pudo cargar tu plantilla.'));
+ const marketAvailable = !errors.includes('No se pudo cargar el mercado.');
+ const rivalsAvailable = !errors.includes('No se pudo cargar la clasificación.');
+ const teams = new Map((rivalsAvailable ? S.standings : []).map(standingInfo)
+  .filter(t=>t.id && t.id!==S.teamId).sort((a,b)=>a.id.localeCompare(b.id)).map((t,i)=>[t.id,{alias:'Rival '+(i+1),puesto:dotNum(t.rank),puntos:dotNum(t.points),valorEquipoEUR:dotNum(t.value)}]));
+ const starters = new Set((S.savedLineup?.players ?? []).map(p=>p.id));
+ const tracked = new Set(S.watch);
+ function player(p) {
+  const hasClause = p.clause>0;
+  const protection = hasClause ? clauseProtection(p,now) : null;
+  return {jugador:dotText(p.name),club:dotText(p.team),posicion:POS[p.position]??null,estado:dotText(p.status),puntos:dotNum(p.points),media:dotNum(p.average),forma:dotNum(p.recent),titularidadPct:p.probabilityMismatch ? null : dotNum(p.prob),valorEUR:dotNum(p.value),clausulaEUR:hasClause ? dotNum(p.clause) : null,protegido:protection?.locked??null,desbloqueo:dotDate(protection?.until),enSeguimiento:tracked.has(p.id)};
+ }
+ const clubName = id => dotText(S.teams.find(t=>String(t.id)===String(id))?.name);
+ const rivals = [...teams].map(([id,team])=>({...team,plantilla:S.clauseMarket.rosters.has(id)?S.clauseMarket.rosters.get(id).map(player):null}));
+ const currentCalendar = Number(S.calendarWeek)===Number(S.week.weekNumber) ? S.calendar : [];
+ return {
+  formato:'laguia-modo-dot-v1',demostracion:!!S.demo,generado:dotDate(now),datosPublicosConsultados:dotDate(S.dataAt),
+  jornada:{numero:S.week.weekNumber==null?null:dotNum(Number(S.week.weekNumber)),inicio:dotDate(S.week.openingWeekDate),partidos:currentCalendar.map(m=>({local:clubName(m.localId),visitante:clubName(m.visitorId),fecha:dotDate(m.matchDate??m.date)}))},
+  saldoEUR:dotNum(S.balance),
+  cobertura:{plantilla:rosterAvailable,mercado:marketAvailable,clasificacion:rivalsAvailable,rivalesConPlantilla:rivals.filter(t=>t.plantilla!==null).length,rivalesTotales:rivalsAvailable?rivals.length:null,partidos:currentCalendar.length},
+  plantilla:rosterAvailable?S.roster.map(p=>({...player(p),alineado:S.savedLineup?starters.has(p.id):null})):null,
+  mercado:marketAvailable?available().map(p=>({...player(p),origen:isLeagueListing(p)?'liga':'rival',rival:teams.get(p.ownerTeamId)?.alias??null,precioInicialEUR:dotNum(marketPrice(p)),vence:dotDate(p.expires)})):null,
+  rivales:rivalsAvailable?rivals:null
+ };
+}
+function dotModeView() {
+ const ready = !!S.demo || !!S.auth.authenticated;
+ const record = ready ? dotModeCopies.get(S.league) : null;
+ const summary = record?.data;
+ return `<section class="panel context-card"><h2>Modo Dot · Solo lectura</h2><p class="muted">Prepara una copia de tu plantilla, saldo, mercado, cláusulas y jornada para comentarla con Dot. Tú eliges si la compartes. No exporta credenciales ni autoriza pujas o compras.</p>${S.demo?'<p class="badge warn">Demostración: datos de ejemplo</p>':''}<p class="hint">No activa avisos en segundo plano ni conecta automáticamente una cuenta de ChatGPT. Puedes descargar el JSON y adjuntarlo en tu chat con Dot.</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="btn primary" data-action="dot-preview" ${!ready||S.leagueLoading||record?.loading?'disabled':''}>${record?.loading?'Preparando datos…':summary?'Actualizar vista':'Preparar vista de solo lectura'}</button>${summary?'<button type="button" class="btn" data-action="dot-download">Descargar contexto JSON</button>':''}</div>${summary?`<details style="margin-top:16px"><summary>Ver exactamente qué se comparte</summary><pre style="overflow:auto;max-height:45vh;white-space:pre-wrap;overflow-wrap:anywhere">${e(JSON.stringify(summary,null,2))}</pre></details><p class="hint">${summary.cobertura.rivalesTotales == null ? 'No se pudo consultar la clasificación.' : summary.cobertura.rivalesConPlantilla+' de '+summary.cobertura.rivalesTotales+' plantillas rivales disponibles.'} Si falta un dato no se infiere.</p>`:''}</section>`;
+}
+async function prepareDotMode() {
+ const league = S.league;
+ const authorized = () => sameLeague(league) && (!!S.demo || !!S.auth.authenticated);
+ if (!authorized()||S.leagueLoading||dotModeCopies.get(league)?.loading) return;
+ dotModeCopies.set(league,{loading:true}); render();
+ try {
+  if (!S.demo) await loadPrivateLeague();
+  if (!authorized()) return;
+  const jobs = [loadClauseMarket()];
+  if (S.week.weekNumber&&(!S.calendar.length||Number(S.calendarWeek)!==Number(S.week.weekNumber))) jobs.push(loadCalendar(S.week.weekNumber));
+  await Promise.allSettled(jobs);
+  if (authorized()) dotModeCopies.set(league,{data:dotModeSnapshot()});
+ } catch {
+  if (authorized()) toast('No se pudo preparar la vista para Dot.',true);
+ } finally {
+  if (dotModeCopies.get(league)?.loading) dotModeCopies.delete(league);
+  if (authorized() && S.tab==='dot') render();
+ }
+}
+
 function planText(lineup=bestLineup(),risk=S.risk){const rec=recommendations(S.roster,available(),S.balance??Infinity).filter(r=>r.gain>0).slice(0,3);return `LAGUÍA · MI PLAN DE JORNADA\n${S.demo?'DEMOSTRACIÓN · Datos privados de ejemplo\n':''}Liga: ${S.league?.name||'Sin seleccionar'}\nJornada: ${S.week.weekNumber||'—'}\nGenerado: ${new Date().toLocaleString('es-ES',{timeZone:'Europe/Madrid'})} (Madrid)\nSaldo: ${formatMoney(S.balance,false)}\n\nMI ONCE RECOMENDADO\n${lineup?'Formación '+lineup.formation+' · '+num(lineup.score)+' puntos estimados\n'+lineup.players.map(p=>`${POS[p.position]} · ${p.name} · ${num(p.expected)} pts est. · ${p.prob===null?'sin probabilidad':p.prob+'% titular'}`).join('\n'):'Faltan jugadores para un once válido.'}\n\nRIESGOS Y RECORDATORIOS\n${alertItems().map(a=>a.title+'\n'+a.text).join('\n\n')||'Sin alertas detectadas.'}\n\nFICHAJES A VALORAR\n${rec.map(r=>`${r.player.name} · ${formatMoney(r.player.price??r.player.value)} · +${num(r.gain)} pts estimados frente a ${r.replace?.name||'un hueco en la plantilla'}`).join('\n')||'Sin mejoras claras dentro de tu saldo.'}\n\nModelo: ${risk==='safe'?'75% media de temporada, 25% últimas cinco jornadas':risk==='upside'?'30% media de temporada, 70% últimas cinco jornadas':'60% media de temporada, 40% últimas cinco jornadas'}, ajustado por probabilidad de titularidad. Las proyecciones no garantizan resultados.\nFuentes: LALIGA Fantasy y FútbolFantasy.\nConsulta pública: ${S.dataAt||'sin fecha'}. Probabilidades: ${S.ffUpdated||'sin fecha'}.\n`}
 function exportPlan(lineup=bestLineup(),risk=S.risk){download('laguia-plan-jornada-'+(S.week.weekNumber||'actual')+'.txt',planText(lineup,risk));toast('Tu plan de jornada está descargado.')}
 function icsDate(d){return new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
@@ -3800,6 +3899,14 @@ document.addEventListener('click',async event=>{
  if(button.dataset.tradeClause){openTrade({slotId:button.dataset.tradeClause,sellerId:button.dataset.owner});return}
  if(button.dataset.shieldPlayer){const player=rosterPlayer(button.dataset.shieldPlayer,S.teamId);if(player)openShield(player);return}
  const action=button.dataset.action;if(!action)return;switch(action){
+ case 'smart-signing': openSmartSigning(); break;
+ case 'dot-preview': await prepareDotMode(); break;
+ case 'dot-download': {
+  if (!S.demo && !S.auth.authenticated) break;
+  const copy=dotModeCopies.get(S.league);
+  if(copy?.data)download('laguia-modo-dot.json',JSON.stringify(copy.data,null,2),'application/json');
+  break;
+ }
  case 'close-reward':clearTimeout(toastTimer);$('#toast-root').replaceChildren();break;
  case 'assistant-market':openAssistantMarket();break;
  case 'assistant-export':{
