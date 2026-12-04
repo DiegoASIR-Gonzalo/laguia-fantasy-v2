@@ -280,6 +280,20 @@
 .assistant-summary{display:flex;gap:7px 15px;align-items:baseline;flex-wrap:wrap;margin:0 0 12px}
 .assistant-summary strong{font-variant-numeric:tabular-nums}
 .assistant-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:10px}
+
+.smart-signing-report{display:grid;gap:12px}
+.smart-signing-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 16px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.smart-signing-summary span,.smart-signing-card dt{color:var(--muted);font-size:.77rem}
+.smart-signing-cards{display:grid;gap:10px;min-width:0}
+.smart-signing-card{padding:12px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.smart-signing-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.smart-signing-card .player-cell{white-space:normal;text-align:left;overflow-wrap:anywhere;min-width:0}
+.smart-signing-gain{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:999px;font-size:.78rem}
+.smart-signing-impact{margin:8px 0 0;overflow-wrap:anywhere}
+.smart-signing-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:7px;margin:12px 0 0}
+.smart-signing-card dl>div{min-width:0;padding:8px;background:var(--panel);border-radius:6px}
+.smart-signing-card dd{margin:3px 0 0;font-weight:650;overflow-wrap:anywhere}
+
 .assistant-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
 .assistant-card header,.assistant-card footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .assistant-card .player-cell{min-width:0;max-width:100%;text-align:left}
@@ -1332,7 +1346,7 @@ function marketTrendCell(p) {
  const change = marketDailyChange(p);
  return `<td class="market-delta ${change>0?'green':change<0?'amber':''}">${deltaMoney(change)}</td>`;
 }
-function marketView(){if(isClauseTab())return marketNav()+clauseMarketView();const list=marketFiltered();S.page=Math.min(S.page,Math.max(0,Math.ceil(list.length/marketPageSize)-1));const players=marketPage(list);return `${marketNav()}<section class="panel"><div class="toolbar"><div class="search">${icon('search')}<input id="market-search" type="search" value="${e(S.search)}" placeholder="Busca un jugador o un equipo…" aria-label="Buscar jugador o equipo"></div><div class="pills">${[['all','Todos'],['1','POR'],['2','DEF'],['3','MED'],['4','DEL']].map(([k,v])=>`<button class="pill ${S.position===k?'active':''}" data-position="${k}">${v}</button>`).join('')}</div>${S.marketTab==='league'?`<select id="market-seller" aria-label="Vendedor">
+function marketView(){if(isClauseTab())return marketNav()+clauseMarketView();const list=marketFiltered();S.page=Math.min(S.page,Math.max(0,Math.ceil(list.length/marketPageSize)-1));const players=marketPage(list);return `${marketNav()}<section class="panel">${S.marketTab==='league'?`<div class="panel-head"><h2>Mercado de mi liga</h2><button class="btn primary small" data-action="smart-signing" ${S.leagueLoading?'disabled':''}>${icon('spark')} Fichaje inteligente</button></div>`:''}<div class="toolbar"><div class="search">${icon('search')}<input id="market-search" type="search" value="${e(S.search)}" placeholder="Busca un jugador o un equipo…" aria-label="Buscar jugador o equipo"></div><div class="pills">${[['all','Todos'],['1','POR'],['2','DEF'],['3','MED'],['4','DEL']].map(([k,v])=>`<button class="pill ${S.position===k?'active':''}" data-position="${k}">${v}</button>`).join('')}</div>${S.marketTab==='league'?`<select id="market-seller" aria-label="Vendedor">
  ${[['grouped','Todos · LaLiga primero'],['league','Solo LaLiga'],['manager','Solo mánagers'],['all','Todos · Sin agrupar']].map(([key,label])=>`<option value="${key}" ${S.marketSeller===key?'selected':''}>${label}</option>`).join('')}
  </select>`:''}<label class="screen-reader" for="market-sort">Ordenar jugadores</label><select id="market-sort">${[['points','Puntos totales'],['expected','Proyección de puntos'],['average','Media de puntos'],['recent','Forma reciente'],['prob','Probabilidad de titular'],['value','Valor de mercado ↓'],['cheap','Valor de mercado ↑'],['efficiency','Puntos por millón'],['rise','Mayor subida diaria'],['fall','Mayor bajada diaria'],...(S.marketTab==='league'?[['priceAsc','Menor precio de salida'],['priceDesc','Mayor precio de salida']]:[])].map(([k,v])=>`<option value="${k}" ${S.sort===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="comparison-bar">${icon('compare')} <span>Una decisión. Dos opciones.</span><select id="compare-a" aria-label="Primer jugador para comparar"><option value="">Jugador A</option>${playerOptions(S.compareA)}</select><span>vs.</span><select id="compare-b" aria-label="Segundo jugador para comparar"><option value="">Jugador B</option>${playerOptions(S.compareB)}</select><button class="btn small" data-action="compare">Comparar ${icon('arrow')}</button></div><div id="market-results">${tableHtml(players,S.marketTab==='league'?'league':'full')}</div>${marketPagination(list.length)}</section><div class="model-note"><strong>Decide con contexto.</strong> La proyección combina media de temporada (60%), últimas cinco jornadas (40%) y probabilidad de titularidad. Un guion indica que falta un dato. ${S.marketTab==='league'?(S.demo?'Anuncios de ejemplo.':'Pulsa Pujar para revisar y confirmar el importe.'):'Catálogo de la competición. Abre la ficha para consultar el propietario en tu liga.'}</div><div class="budget-box">${icon('wallet')}<label for="planner-budget">Tu límite para planificar un fichaje<p>Simula un presupuesto para el asistente.</p></label><input id="planner-budget" type="number" min="0" step="0.1" value="${numRaw(S.budget/1e6)}" aria-label="Presupuesto en millones de euros"><span class="muted">M €</span><button class="btn small" data-action="budget-analyze">${icon('spark')} Analizar</button></div>`}
 function numRaw(n){return Number.isFinite(n)?String(Math.round(n*10)/10):'0'}
@@ -3005,11 +3019,63 @@ function assistantPurchaseOptions(state) {
   const projected = ['injured','suspended'].includes(p.status)?null:estimate(candidate,S.risk);
   const next = projected===null ? null : optimize([...S.roster,candidate],'auto',S.risk,S.locked);
   const gain = assistantDifference(next,baseline);
-  rows.push({p,amount,probability,projected,gain,protection,completesLineup:!baseline && !!next});
+  rows.push({p,amount,probability,projected,gain,protection,completesLineup:!baseline && !!next,baseline,next});
  }
  return rows.sort((a,b)=>state.order==='price' ? a.amount-b.amount || b.p.points-a.p.points :
   Number(b.completesLineup)-Number(a.completesLineup) || (b.gain??-1)-(a.gain??-1) ||
    (b.projected??-1)-(a.projected??-1) || a.amount-b.amount);
+}
+
+function smartSigningRows() {
+ if (!Number.isFinite(S.balance) || S.balance<=0 ||
+     S.privateErrors?.some(error=>error==='No se pudo cargar el mercado.' || error==='No se pudo cargar tu plantilla.')) return [];
+ const rows = assistantPurchaseOptions({source:'league',position:'all',funding:'balance',budget:null,order:'fit'});
+ const seen = new Set();
+ return rows.filter(row=>{
+  if (seen.has(row.p.id) || ['injured','suspended','doubtful'].includes(row.p.status) ||
+      !(row.projected>0) || (!row.completesLineup && !(row.gain>0))) return false;
+  seen.add(row.p.id);
+  return true;
+ }).slice(0,5);
+}
+
+function smartSigningImpact(row) {
+ const {baseline,next,completesLineup,p} = row;
+ if (completesLineup) return 'Con el fichaje puedes montar un ' + next.formation + '.';
+ if (!baseline || !next) return '';
+ if (baseline.formation!==next.formation) return 'Cambio de esquema: ' + baseline.formation + ' → ' + next.formation + '.';
+ const nextIds = new Set(next.players.map(player=>player.id));
+ const out = baseline.players.filter(player=>!nextIds.has(player.id));
+ return out.length===1 && nextIds.has(p.id) ? 'Entraría por ' + out[0].name + ' en el once.' : '';
+}
+
+function smartSigningCard(row) {
+ const {p,amount,probability,gain,completesLineup} = row;
+ const impact = smartSigningImpact(row);
+ return `<article class="smart-signing-card" data-smart-signing-player="${e(p.id)}">
+  <header>${playerCell(p)}<strong class="smart-signing-gain green">${completesLineup?'Completa el once':assistantPoints(gain)+' en el once'}</strong></header>
+  ${impact?`<p class="smart-signing-impact">${e(impact)}</p>`:''}
+  <dl>
+   <div><dt>${isLeagueListing(p)?'Puja mínima':'Precio de salida'}</dt><dd>${fmtFull(amount)}</dd></div>
+   <div><dt>Saldo restante</dt><dd>${fmtFull(S.balance-amount)}</dd></div>
+   <div><dt>Titularidad estimada</dt><dd>${probability==null?'Sin confirmar':fmtPercent(probability)}</dd></div>
+  </dl>
+ </article>`;
+}
+
+function openSmartSigning() {
+ if (S.marketTab!=='league'||S.leagueLoading) return;
+ const stale = S.privateErrors?.some(error=>error==='No se pudo cargar el mercado.' || error==='No se pudo cargar tu plantilla.');
+ const rows = smartSigningRows();
+ const empty = stale?'No se pudo actualizar el mercado o tu plantilla. Actualiza la liga y vuelve a probar.'
+  : !Number.isFinite(S.balance)?'No se ha podido confirmar tu saldo. Actualiza la liga y vuelve a probar.'
+  : S.balance<=0?'No tienes saldo disponible para recomendarte una compra.'
+  : 'No veo una mejora clara de tu once que puedas pagar con el saldo actual y los datos disponibles.';
+ overlay(modalHeader('Fichaje inteligente')+`<div class="report-body smart-signing-report" data-smart-signing-report>
+  <div class="smart-signing-summary"><span>${S.demo?'Demo · ':''}Saldo disponible</span><strong>${Number.isFinite(S.balance)?fmtFull(S.balance):'Sin confirmar'}</strong></div>
+  ${rows.length?`<div class="smart-signing-cards">${rows.map(smartSigningCard).join('')}</div>`:assistantEmpty(empty)}
+  <p class="hint">Solo analiza anuncios activos de tu liga. El saldo restante se calcula al precio mostrado. La puja final puede ser mayor. No se envía ninguna puja ni oferta.</p>
+ </div>`,true,'Fichaje inteligente',true);
 }
 
 function assistantPurchaseCard(row) {
@@ -3800,6 +3866,7 @@ document.addEventListener('click',async event=>{
  if(button.dataset.tradeClause){openTrade({slotId:button.dataset.tradeClause,sellerId:button.dataset.owner});return}
  if(button.dataset.shieldPlayer){const player=rosterPlayer(button.dataset.shieldPlayer,S.teamId);if(player)openShield(player);return}
  const action=button.dataset.action;if(!action)return;switch(action){
+ case 'smart-signing': openSmartSigning(); break;
  case 'close-reward':clearTimeout(toastTimer);$('#toast-root').replaceChildren();break;
  case 'assistant-market':openAssistantMarket();break;
  case 'assistant-export':{
