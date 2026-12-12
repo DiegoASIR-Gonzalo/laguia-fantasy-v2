@@ -539,16 +539,23 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
  if(url.pathname==='/api/auth/start'){
   if(request.method!=='GET')return json({error:'Método no admitido.'},405);
   const state=random(24),verifier=random(48);const challenge=b64(await crypto.subtle.digest('SHA-256',encoder.encode(verifier)));const pending={state,verifier,until:Date.now()+900000,remember:url.searchParams.get('remember')==='1',owner:request.headers.get('oai-authenticated-user-id')||''};
-  headers.append('set-cookie',cookie('__Secure-lg_p',await seal(pending,env),900));const params=new URLSearchParams({p:POLICY,client_id:CLIENT,response_type:'code',redirect_uri:REDIRECT,scope:'openid offline_access',code_challenge:challenge,code_challenge_method:'S256',state,nonce:state});headers.set('location',IDP+'authorize?'+params);return new Response(null,{status:302,headers});
+  const sealedState=await seal(pending,env);headers.append('set-cookie',cookie('__Secure-lg_p',sealedState,900));const params=new URLSearchParams({p:POLICY,client_id:CLIENT,response_type:'code',redirect_uri:REDIRECT,scope:'openid offline_access',code_challenge:challenge,code_challenge_method:'S256',state:sealedState,nonce:state});headers.set('location',IDP+'authorize?'+params);return new Response(null,{status:302,headers});
  }
  if(url.pathname==='/api/auth'&&request.method==='POST'){
   if(Number(request.headers.get('content-length'))>20000)return json({error:'La URL de autorización es demasiado larga.'},413);
-  const body=await request.json();const pending=await unseal(cookies(request)['__Secure-lg_p'],env);if(!pending)return json({error:'El acceso ha caducado. Vuelve a abrir el login oficial.'},400);
-  if(pending.owner!==(request.headers.get('oai-authenticated-user-id')||''))return json({error:'El acceso pertenece a otra sesión.'},403);
+  const body=await request.json();
   let redirect;try{redirect=new URL(String(body.redirect||'').trim())}catch{return json({error:'Pega la URL authredirect completa, con code y state.'},400)}
-  if(redirect.protocol!=='authredirect:'||redirect.hostname!=='com.lfp.laligafantasy'||!redirect.searchParams.get('code')||redirect.searchParams.get('state')!==pending.state)return json({error:'La URL no corresponde a este acceso. Comprueba code y state o inicia de nuevo.'},400);
+  if(redirect.protocol!=='authredirect:'||redirect.hostname!=='com.lfp.laligafantasy'||!redirect.searchParams.get('code')||!redirect.searchParams.get('state'))return json({error:'La URL no corresponde a este acceso. Comprueba code y state o inicia de nuevo.'},400);
+  // El estado sellado permite completar el acceso en otro navegador: lleva el
+  // verificador PKCE cifrado con SESSION_SECRET y caduca a los 15 minutos.
+  // La cookie sigue valiendo para accesos iniciados antes de este cambio.
+  let pending=await unseal(redirect.searchParams.get('state'),env);
+  if(!pending){pending=await unseal(cookies(request)['__Secure-lg_p'],env);if(pending&&redirect.searchParams.get('state')!==pending.state)pending=null}
+  if(!pending||!pending.verifier||!pending.state)return json({error:'El acceso ha caducado. Vuelve a abrir el login oficial.'},400);
+  const completingOwner=request.headers.get('oai-authenticated-user-id')||'';
+  if(pending.owner&&completingOwner&&pending.owner!==completingOwner)return json({error:'El acceso pertenece a otra sesión.'},403);
   const raw=await tokenRequest({grant_type:'authorization_code',code:redirect.searchParams.get('code'),redirect_uri:REDIRECT,code_verifier:pending.verifier},fetcher);const user=identity(raw);const nonce=claims(raw.id_token||'').nonce;if(nonce&&nonce!==pending.state)return json({error:'No se pudo verificar la autorización. Inicia de nuevo.'},401);
-  const s={access:raw.access_token||raw.id_token,refresh:raw.refresh_token||null,expires:expiry(raw),until:Date.now()+(pending.remember?604800000:86400000),owner:pending.owner,managerName:user.name||'Mánager',userId:user.userId,remember:pending.remember};
+  const s={access:raw.access_token||raw.id_token,refresh:raw.refresh_token||null,expires:expiry(raw),until:Date.now()+(pending.remember?604800000:86400000),owner:completingOwner||pending.owner,managerName:user.name||'Mánager',userId:user.userId,remember:pending.remember};
   const verify=await official('/v1/competition/1/leagues',s,fetcher);if(!verify.ok)return json({error:'La cuenta se ha autorizado, pero LALIGA Fantasy no reconoce la sesión. Vuelve a conectar.'},401);
   await setSession(headers,s,env);return new Response(JSON.stringify(sessionInfo(s)),{headers});
  }

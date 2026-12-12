@@ -18,7 +18,7 @@ También se incluye `cloudflare-worker.js`, que sirve el mismo HTML y sus endpoi
 
 ## Cómo funciona el acceso
 
-El acceso abre la página oficial de LALIGA. Conserva el flujo de la web original: el cliente nativo redirige a `authredirect://com.lfp.laligafantasy`. Copia esa URL final con `code` y `state`, y pégala en el formulario. El servidor valida el estado, canjea el código con PKCE y comprueba el acceso a la API. El primer acceso se recomienda desde ordenador, porque el móvil puede abrir la app oficial.
+El acceso abre la página oficial de LALIGA. Conserva el flujo de la web original: el cliente nativo redirige a `authredirect://com.lfp.laligafantasy`. Copia esa URL final con `code` y `state`, y pégala en el formulario. El servidor valida el estado, canjea el código con PKCE y comprueba el acceso a la API. El primer acceso se recomienda desde ordenador, porque el móvil puede abrir la app oficial. El estado viaja sellado con `SESSION_SECRET` (AES-GCM, caduca a los 15 minutos) e incluye el verificador PKCE cifrado, así que la URL capturada en un navegador puede pegarse y completarse en otro; trata esa URL como un código de acceso y no la compartas.
 
 Al marcar «Recordarme durante 7 días», la cookie dura como máximo una semana. Los tokens se cifran con AES-GCM, las cookies son HttpOnly/Secure/SameSite y la autorización se renueva al usar la app cuando va a caducar. Una revocación o caducidad del permiso de LALIGA obliga a conectar de nuevo. No podemos garantizar siete días si el proveedor deja de admitir la renovación. Sin «Recordarme», la sesión dura hasta 24 horas.
 
