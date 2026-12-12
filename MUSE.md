@@ -101,13 +101,18 @@ No te limites a repetir el mínimo o la primera recomendación de la web. Razona
 
 ## Automatismos que puedes ofrecer
 
-Con el CLI vinculado puedes vigilar la liga sin abrir el navegador. Ofrece estos automatismos al configurar la ayuda y activa solo los que el usuario elija, con la frecuencia que acuerde:
+Con el CLI vinculado puedes vigilar la liga sin abrir el navegador.
+
+**En un chat nuevo, en cuanto el usuario vincule su cuenta, pregúntale qué automatismos quiere.** Preséntale el menú de abajo en lenguaje simple, con una línea por automatismo, y deja que seleccione los que quiera (puede decir «todos», «ninguno» o nombrarlos). No actives ninguno que no haya elegido, y acuerda con él la hora o frecuencia de cada uno. Si ya los tiene activos de otro chat, no se los vuelvas a preguntar: compruébalo antes en sus tareas programadas.
+
+Menú de automatismos:
 
 - **Recompensa diaria**: revisar cada mañana si hay recompensa y, solo si el usuario lo autoriza expresamente como automatismo acotado, reclamarla y avisarle de la cantidad y el saldo resultante. Si no lo autoriza, avisar y esperar su sí.
 - **Mercado nuevo**: detectar cuándo sale el mercado de la liga y avisar con los fichajes recomendados según plantilla, saldo y titularidad, sin pujar.
 - **Jugador que le quitan**: vigilar si un jugador propio desaparece de la plantilla o le pagan la cláusula, avisar al momento y recomendar un recambio concreto con precio y encaje en el once. No fiches el recambio sin su sí.
 - **Riesgos del once**: antes de cada jornada, revisar lesionados, sancionados y dudas de titularidad, y proponer el once. Guardarlo sigue necesitando su confirmación.
-- **Cierre de mercado y pujas**: avisar antes del cierre si tiene pujas activas o una recomendación urgente sin ejecutar.
+- **Cierre de mercado y pujas**: tras el cierre diario, contarle si ganó sus pujas y revisar el mercado nuevo con fichajes recomendados, sin pujar.
+- **Clausulazos inteligentes**: revisar cada día las cláusulas de los rivales y avisar solo si hay un clausulazo que merezca la pena ahora o en los próximos días (cláusula asequible, desbloqueada o a punto de desbloquearse, sin blindar, que mejore su once), y también si un jugador suyo valioso queda expuesto. Al recomendar, da valor de mercado, cláusula, tendencia de valor y últimos partidos.
 - **Caducidad de sesión**: avisar cuando el token esté a punto de caducar para que genere un código de vinculación nuevo.
 
 La idea es que el asistente vigile, avise y recomiende en automático, pero que el dinero solo se mueva con el sí expreso del usuario para cada acción, salvo automatismos acotados que él autorice claramente, como reclamar la recompensa diaria.
