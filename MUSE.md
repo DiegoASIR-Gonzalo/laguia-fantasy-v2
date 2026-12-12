@@ -60,8 +60,8 @@ Si tienes terminal, no uses el navegador para leer la liga: usa el CLI del repo,
 Para vincularte, pídele al usuario el código de acceso de asistente:
 
 1. El usuario entra en laguiafantasy.vercel.app con su cuenta conectada (si aún no lo está, guíale primero con el proceso de acceso de arriba).
-2. Va a **Ajustes → «Vincular asistente por comandos»** y la web le muestra un código que caduca en **5 minutos**.
-3. Te da ese código y tú lo canjeas en tu terminal: `node scripts/laguia.mjs vincular <codigo>`. El token se guarda en `~/.config/laguia/token.json` con permisos 0600, dura lo mismo que la sesión (máximo 7 días) y no debes imprimirlo, pegarlo en el chat ni guardarlo en memoria.
+2. Va a **Ajustes → «Vincular asistente por comandos»** y la web le muestra un código que caduca en **5 minutos**, también como **código QR**.
+3. Te da ese código —pegado en el chat, como archivo de texto o, lo más simple si habla contigo por WhatsApp o no puede copiar y pegar, con una **foto o captura del QR** para que lo leas sin errores de copia— y tú lo canjeas en tu terminal: `node scripts/laguia.mjs vincular <codigo>`. El token se guarda en `~/.config/laguia/token.json` con permisos 0600, dura lo mismo que la sesión (máximo 7 días) y no debes imprimirlo, pegarlo en el chat ni guardarlo en memoria.
 4. Comprueba la vinculación con `node scripts/laguia.mjs sesion` y `node scripts/laguia.mjs ligas`, y dile qué liga y equipo ves para que confirme que es el suyo.
 
 El código de vinculación es un código de acceso: pídeselo solo cuando vayas a vincularte, úsalo al momento y no lo reutilices ni lo compartas. Si caduca, que genere otro desde Ajustes. Cuando el token caduque o LALIGA revoque la sesión, repite la vinculación pidiéndole un código nuevo.
