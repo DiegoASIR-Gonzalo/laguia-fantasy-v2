@@ -39,6 +39,24 @@ El asistente usa un motor estadístico local. La proyección base combina 60% me
 
 - **Mercado → Mercado de mi liga → Fichaje inteligente** compara anuncios vigentes con tu once y saldo. Solo sugiere mejoras claras y muestra el precio de partida y el saldo restante; no envía pujas ni ofertas.
 
+## Asistente por comandos (CLI)
+
+En **Ajustes → «Vincular asistente por comandos»** la web genera un código de vinculación de 5 minutos, con la sesión ya iniciada. Es un código de acceso a tu liga: dáselo solo a tu asistente. Se canjea por un token sellado con `SESSION_SECRET`, con la misma caducidad que la sesión (máximo 7 días), que el CLI guarda en `~/.config/laguia/token.json` con permisos 0600:
+
+```bash
+node scripts/laguia.mjs vincular <codigo>
+node scripts/laguia.mjs todo            # toda la liga en JSON crudo y completo
+node scripts/laguia.mjs todo --rivales  # incluye las plantillas rivales
+node scripts/laguia.mjs resumen --json  # resumen con todo en crudo
+node scripts/laguia.mjs plantilla       # valor, cláusula y blindajes
+node scripts/laguia.mjs mercado         # precios, pujas y tiempos
+node scripts/laguia.mjs recompensa      # estado de la recompensa diaria
+```
+
+`todo` reúne sesión, ligas, clasificación, plantilla, saldo, once, mercado, actividad, recompensa, jornada, calendario, catálogo de jugadores, equipos, probabilidades de titularidad y variación diaria de valor, sin recortar campos: cláusulas, blindajes, bloqueos y expiraciones van dentro del JSON.
+
+Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause`) exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
+
 ## Fuentes y límites de validación
 
 El catálogo, los datos de liga y las operaciones usan la API de LALIGA Fantasy (`fantasy-api.llt-services.com/api`). La titularidad usa el endpoint público de la web original (`laguia-fantasy.vercel.app/api/titularidad`). Las estadísticas ampliadas se consultan en las alineaciones públicas de FútbolFantasy y se vinculan por equipo y nombre. La variación diaria de valor sale de FútbolFantasy y, cuando ese dato falta, del histórico de mercado de LALIGA (`/api/daily-changes`, agrupado en segundo plano para no bloquear la clasificación). Los campos sin coincidencia aparecen con un guion. Se indica fecha/jornada de las fuentes y se excluyen probabilidades de otra jornada al calcular proyecciones.
