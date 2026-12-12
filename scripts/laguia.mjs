@@ -183,6 +183,7 @@ async function vincularEnlace() {
   console.log('Esperando aprobación (5 minutos)…');
   const deadline = Date.now() + 300000;
   let since = Math.floor(Date.now() / 1000) - 5;
+  const parts = {};
   while (Date.now() < deadline) {
     const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since}`, {headers: {accept: 'application/x-ndjson'}}).catch(() => null);
     if (res?.ok) {
@@ -191,7 +192,12 @@ async function vincularEnlace() {
         if (event.event !== 'message' || !event.message) continue;
         since = Math.max(since, event.time || since);
         try {
-          const payload = JSON.parse(event.message);
+          let payload = JSON.parse(event.message);
+          if (typeof payload.part === 'number') {
+            parts[payload.part] = payload.data;
+            if (Object.keys(parts).length < payload.total) continue;
+            payload = JSON.parse(Object.keys(parts).sort((a, b) => a - b).map(k => parts[k]).join(''));
+          }
           const webKey = await subtle.importKey('raw', b64urlToBytes(payload.pub), {name: 'ECDH', namedCurve: 'P-256'}, false, []);
           const secret = await subtle.deriveBits({name: 'ECDH', public: webKey}, pair.privateKey, 256);
           const hkdf = await subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);

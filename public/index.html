@@ -3274,7 +3274,8 @@ async function approvePairLink(){
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(pair.code));
   const payload=JSON.stringify({v:1,pub:bytesToB64url(await crypto.subtle.exportKey('raw',ephemeral.publicKey)),iv:bytesToB64url(iv),ct:bytesToB64url(cipher)});
-  await api('/api/assistant/relay',{method:'POST',body:JSON.stringify({topic:pairLink.topic,payload})});
+  const total=Math.ceil(payload.length/2800);
+  for(let part=0;part<total;part++)await api('/api/assistant/relay',{method:'POST',body:JSON.stringify({topic:pairLink.topic,payload:JSON.stringify({part,total,data:payload.slice(part*2800,(part+1)*2800)})})});
   closeOverlay();toast('Asistente vinculado. Ya puede leer tu liga por comandos.');
  }catch(error){toast(error.message,true)}
 }
