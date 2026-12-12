@@ -185,12 +185,11 @@ async function vincularEnlace() {
   let since = Math.floor(Date.now() / 1000) - 5;
   const parts = {};
   while (Date.now() < deadline) {
-    const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since}`, {headers: {accept: 'application/x-ndjson'}}).catch(() => null);
+    const res = await fetch(`${BASE}/api/assistant/relay?topic=${encodeURIComponent(topic)}&since=${since}`, {headers: {accept: 'application/json'}}).catch(() => null);
     if (res?.ok) {
-      for (const line of (await res.text()).split('\n').filter(Boolean)) {
-        const event = JSON.parse(line);
-        if (event.event !== 'message' || !event.message) continue;
-        since = Math.max(since, event.time || since);
+      const {messages = []} = await res.json().catch(() => ({}));
+      for (const message of messages) {
+        const event = {message};
         try {
           let payload = JSON.parse(event.message);
           if (typeof payload.part === 'number') {

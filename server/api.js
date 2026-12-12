@@ -421,6 +421,15 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
   const code=await seal({kind:'assistant-pair',session,until:Math.min(session.until,Date.now()+300000)},env);
   return json({code,expiresInSeconds:300,sessionExpiresAt:new Date(session.until).toISOString()},200,headers);
  }
+ if(url.pathname==='/api/assistant/relay'&&request.method==='GET'){
+  const topic=String(url.searchParams.get('topic')||'');
+  if(!/^laguia-[A-Za-z0-9_-]{16,64}$/.test(topic))return json({error:'Solicitud de vinculación no válida.'},400);
+  const since=String(url.searchParams.get('since')||'10m');
+  const res=await fetcher('https://ntfy.sh/'+topic+'/json?poll=1&since='+encodeURIComponent(since));
+  const text=res.ok?await res.text():'';
+  const messages=text.split('\n').filter(Boolean).map(line=>{try{const event=JSON.parse(line);return event.event==='message'?event.message:null}catch{return null}}).filter(Boolean);
+  return json({messages},200,headers);
+ }
  if(url.pathname==='/api/assistant/relay'){
   if(request.method!=='POST')return json({error:'Método no admitido.'},405);
   const session=await sessionFrom(request,env,fetcher,headers);
