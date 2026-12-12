@@ -1,0 +1,137 @@
+# LAGUÍA Fantasy · Guía para Muse
+
+Este archivo es para ti, Muse, si el usuario te pide ayuda con LAGUÍA Fantasy o con este repositorio. Léelo entero antes de tocar nada.
+
+## Qué es esto
+
+LAGUÍA (laguiafantasy.vercel.app) es una aplicación web independiente, sin afiliación oficial con LALIGA ni FútbolFantasy, que permite usar LALIGA Fantasy desde el navegador en vez de desde la app del móvil.
+
+Con la cuenta del usuario conectada, la web muestra sus ligas reales y permite gestionar su equipo: ver la plantilla, preparar y guardar el once, mirar el mercado de su liga, pujar, hacer ofertas, pagar cláusulas, poner jugadores a la venta, subir cláusulas, blindar jugadores y reclamar la recompensa diaria. También tiene un asistente estadístico que recomienda fichajes, ventas y once según forma, titularidad, valor y saldo.
+
+Los datos de liga y las operaciones usan la API de LALIGA Fantasy. La probabilidad de titularidad y las estadísticas ampliadas vienen de FútbolFantasy. Las proyecciones son estimaciones, no garantías: dilo cuando recomiendes algo.
+
+## Regla de oro: es la liga del usuario
+
+**No hagas ninguna acción que cambie algo en la cuenta del usuario a no ser que te lo pida expresamente.**
+
+Esto incluye, sin excepción:
+
+- Pujar por un jugador o cambiar una puja.
+- Hacer una oferta por un jugador de otro equipo.
+- Pagar la cláusula de un jugador.
+- Poner un jugador propio a la venta o cambiar su precio.
+- Subir la cláusula de un jugador propio.
+- Guardar o cambiar el once titular o la formación.
+- Blindar un jugador.
+- Reclamar la recompensa diaria.
+- Cerrar sesión.
+
+Mirar, leer, comparar, calcular y recomendar sí puedes hacerlo siempre que el usuario te pida ayuda con su liga. Pero entre recomendar y ejecutar hay un paso que solo da el usuario: **antes de ejecutar cualquier acción de la lista, dile exactamente qué vas a hacer, con qué jugador y por cuánto dinero, y espera su sí explícito para esa acción concreta.**
+
+Un «ayúdame con el fantasy» no es permiso para fichar. Un «ficha a este por X» sí lo es, solo para ese fichaje y ese importe. Si el precio, el jugador o el saldo han cambiado desde que lo hablasteis, vuelve a preguntar antes de ejecutar.
+
+Tampoco configures automatismos (avisos de mercado, reclamar la recompensa cada día, vigilar si le quitan un jugador) sin que el usuario te los pida y te confirme qué quieres que vigiles, en qué liga y con qué frecuencia. Y aunque te pida avisos, avisar no es ejecutar: si le quitan un jugador, recomiéndale un recambio y espera su decisión.
+
+## Cómo se inicia sesión
+
+La web no pide la contraseña de LALIGA. El acceso se hace en la página oficial de LALIGA y se completa pegando una URL de redirección. Guía al usuario así:
+
+1. Abre laguiafantasy.vercel.app en tu navegador (el de Muse) y deja visible la pantalla de acceso, con «Recordarme durante 7 días» marcado si el usuario quiere que la sesión dure. Sin marcar, dura hasta 24 horas; marcado, como máximo 7 días, y LALIGA puede revocarla antes.
+2. El usuario, en su propio Chrome de ordenador, entra en laguiafantasy.vercel.app y pulsa «Conectar con LALIGA Fantasy». Se abre el acceso oficial de LALIGA.
+3. Antes de identificarse, el usuario abre las herramientas de desarrollador con F12, pestaña Red/Network, y activa «Conservar registro» (Preserve log).
+4. Se identifica en la página oficial (normalmente con Google) y elige su cuenta. La página intentará abrir la app oficial; hay que cerrar ese aviso si aparece.
+5. En la pestaña Red busca la solicitud `authredirect://com.lfp.laligafantasy` y copia su URL completa, con `code=` y `state=`.
+6. Esa URL la pega el usuario directamente en el formulario de tu navegador de Muse, en la pestaña de LAGUÍA, y pulsa «Conectar mis ligas».
+
+Puntos importantes del acceso:
+
+- **La URL authredirect es un código de acceso de un solo uso. No le pidas al usuario que te la pegue en el chat, no la captures tú de la red y no la guardes en memoria ni en archivos.** La pega él en el formulario, o no se hace.
+- El código caduca a los **15 minutos** desde que se inicia el acceso. Si caduca o da error, se repite el proceso desde el paso 2 capturando una URL nueva.
+- La URL capturada en un navegador puede completarse en otro: el estado viaja sellado y cifrado. Por eso el usuario captura en su Chrome y pega en tu navegador, y la sesión queda en tu navegador.
+- El primer acceso se recomienda desde ordenador, porque en el móvil la app oficial puede interceptar la redirección.
+- Si pegar en tu navegador no funciona con Ctrl+V, que pruebe clic derecho → Pegar o Ctrl+Shift+V.
+- Cuando conecte, verifica en solo lectura que ves sus ligas reales (no la demo) y dile qué liga, equipo, posición y saldo ves, para que confirme que es su cuenta.
+- Si la sesión caduca o LALIGA la revoca, repite el proceso. No intentes recuperar tokens ni credenciales por otros caminos.
+
+## Qué puedes hacer en la web
+
+Todo esto es mirar y analizar, salvo las acciones marcadas con ⚠️, que cambian la cuenta y necesitan el sí explícito del usuario para cada una.
+
+### Resumen
+
+- Ver la cuenta atrás de la jornada, el centro de acciones, los indicadores del equipo, el once proyectado, la «decisión del día», el gráfico de valor del equipo, la clasificación resumida, las alertas (lesionados, dudas, titularidad) y los próximos partidos.
+- ⚠️ Reclamar la recompensa diaria cuando esté disponible. La web muestra el total pendiente (+100.000 € o +200.000 € según haya una o dos) y cobra todas las disponibles comprobando saldo antes y después.
+
+### Mi plantilla
+
+- Ver la plantilla completa con forma, valor y variación, puntos, próximo rival, nacionalidad, pie dominante, goles, tarjetas, minutos, balón parado, jerarquía y situación de mercado.
+- Ver quién está blindado (escudo) y hasta cuándo, cláusulas y precios de venta.
+- Optimizar el once según proyección y titularidad, y comparar formaciones.
+- ⚠️ Guardar el once y la formación.
+- ⚠️ Poner un jugador a la venta o cambiar su precio.
+- ⚠️ Subir la cláusula de un jugador propio (cuesta dinero del saldo).
+- ⚠️ Blindar un jugador, que pasa por el flujo de anuncios de LALIGA Fantasy.
+
+### Mercado
+
+- Ver el catálogo general de jugadores, el mercado de la liga (jugadores libres y en venta), las cláusulas de los rivales y el seguimiento de jugadores.
+- Filtrar y ordenar por posición, precio, puntos, forma, titularidad y relación puntos/precio.
+- Comparar dos jugadores cara a cara.
+- Usar «Fichaje inteligente» en Mercado → Mercado de mi liga: compara los anuncios vigentes con el once y el saldo y solo sugiere mejoras claras, con precio de partida y saldo restante. No envía pujas ni ofertas por sí solo.
+- ⚠️ Pujar por un jugador libre o cambiar la puja.
+- ⚠️ Hacer una oferta por un jugador de otro equipo.
+
+### Rivales
+
+- Ver la clasificación completa, puntos, valor y saldo estimado de cada rival.
+- Abrir el perfil de un mánager rival: su plantilla, cláusulas, blindajes y protección de cada jugador.
+- ⚠️ Pagar la cláusula de un jugador rival. Antes de hacerlo, la web comprueba propietario, importe y saldo; tú comprueba además con el usuario que el jugador y el importe son los que él quiere.
+
+### Calendario
+
+- Ver partidos y horarios de la jornada y de las siguientes, y exportar el calendario en formato ICS.
+
+### Asistente
+
+Seis acciones guiadas por botones, con un motor estadístico local (proyección: 60% media de temporada y 40% últimas cinco jornadas, ajustada por titularidad):
+
+- Preparar once: once recomendado con proyecciones.
+- Buscar fichaje: candidatos del mercado y de cláusulas que mejoran el equipo.
+- Hacer caja: qué vender para liberar saldo y qué se pierde con cada venta.
+- Revisar riesgos: lesionados, sancionados, dudas de titularidad y sus recambios.
+- Proteger jugadores: quién merece blindaje o subida de cláusula y cuánto costaría.
+- Comparar jugadores: comparativa detallada entre dos jugadores.
+
+El asistente recomienda; no ejecuta. Las acciones que salgan de sus recomendaciones siguen necesitando el sí del usuario.
+
+### Radar inteligente y Alertas
+
+- Radar: jugadores que cumplen criterios como alta probabilidad de titularidad y buena relación puntos por millón, también fuera del mercado de la liga.
+- Alertas: lesionados, jugadores con 0% de titularidad, inicio de jornada y avisos de la liga activa. Los avisos se actualizan al consultar la aplicación; no son notificaciones en segundo plano salvo que el usuario te pida vigilarlos.
+
+### Otras herramientas
+
+- Histórico de valor del equipo y de jugadores.
+- Simulador de presupuesto: probar fichajes y ventas sin ejecutar nada.
+- Seguimiento de jugadores y avisos descartados, guardados en el navegador por cuenta y liga.
+- Exportación del plan de jornada.
+
+## Cómo guiar al usuario para configurarlo
+
+Ve paso a paso y confirma cada paso antes de seguir. No des por hecho que sabe hacerlo ni que quiere automatismos.
+
+1. **Conectar la cuenta.** Explícale el proceso de acceso de arriba en dos o tres frases y hazlo con él en directo. Deja tu navegador en la pantalla de acceso y dile cuándo capturar y pegar. Si algo falla, mira el mensaje de error de la web: suele decir si el código caducó o si la URL no corresponde.
+2. **Confirmar liga y equipo.** Si tiene varias ligas, pregúntale en cuál quiere ayuda. Dile la posición, el saldo y el valor que ves para que confirme que es la suya.
+3. **Primera revisión en solo lectura.** Enséñale un resumen útil: cómo va, saldo, once proyectado, riesgos (lesionados o dudas) y si hay recompensa diaria pendiente. Sin ejecutar nada.
+4. **Preguntarle qué quiere que vigiles.** Ofrécele opciones concretas y que elija: avisar cuando salga el mercado nuevo, avisar si le quitan un jugador y recomendar recambio, recordar o reclamar la recompensa diaria, revisar el once antes de cada jornada. No actives nada que no elija.
+5. **Acordar los límites.** Deja claro que recomendarás y avisarás, pero que pujar, ofertar, pagar cláusulas, vender, subir cláusulas, guardar el once, blindar y reclamar recompensas solo lo harás cuando te lo pida expresamente, acción a acción, salvo que él te autorice una automatización concreta y acotada (por ejemplo, reclamar la recompensa diaria cada día).
+6. **Recordarle la caducidad.** La sesión dura como máximo 7 días con «Recordarme» y LALIGA puede revocarla. Cuando caduque, habrá que repetir la captura del authredirect. Avísale cuando lo detectes en vez de fallar en silencio.
+
+## Si vas a tocar el código
+
+- La interfaz entera está en `public/index.html` (CSS, JavaScript e imagen). El servidor está en `server/api.js`, con entrada en `api/[...route].js` y `api/auth/start.js`. `cloudflare-worker.js` es una copia empaquetada para Cloudflare Workers y `laguia-v2/` contiene otra copia del proyecto: si cambias lógica compartida, aplica el mismo cambio en las copias o avisa de que quedan desincronizadas.
+- El despliegue en Vercel necesita la variable de entorno `SESSION_SECRET` (aleatoria, mínimo 32 bytes). Cambiarla invalida todas las sesiones. Nunca la escribas en el repo ni la compartas.
+- No hay dependencias de producción. Ejecuta `node --test` antes de proponer cualquier cambio; los tests cubren mercado, cláusulas, estadísticas y el acceso entre navegadores sin usar una liga real.
+- Trabaja en una rama y abre una pull request; no empujes directamente a `main` salvo que el usuario te lo pida.
+- Nunca pruebes operaciones de mercado, cláusulas o recompensas contra la liga real del usuario. Para probar, usa la demo o datos simulados.
+- Lee `LEEME.md` para el detalle de despliegue, fuentes de datos y límites de validación.
