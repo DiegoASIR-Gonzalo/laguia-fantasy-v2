@@ -2,6 +2,12 @@
 
 Este archivo es para ti, Muse, si el usuario te pide ayuda con LAGUÍA Fantasy o con este repositorio. Léelo entero antes de tocar nada.
 
+## Novedades (lee esto primero si ya conocías LAGUÍA)
+
+Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba saber. Si tu copia del repo es antigua, haz `git pull` antes de trabajar: este archivo es la fuente de verdad entre chats y asistentes.
+
+- **2026-12-12**: vinculación del asistente por enlace de aprobación con un clic (`node scripts/laguia.mjs vincular-enlace`), además de código/QR en Ajustes. Blindaje de jugadores en web y terminal. Comando `jugador <nombre>` con ficha completa (valor, cláusula, tendencia, últimos partidos, titularidad). El JSON de `todo --rivales` incluye la variación diaria de valor también de los rivales. Al hablar de fichajes, da siempre valor de mercado, cláusula, si va al alza o a la baja y últimos partidos.
+
 ## Qué es esto
 
 LAGUÍA (laguiafantasy.vercel.app) es una aplicación web independiente, sin afiliación oficial con LALIGA ni FútbolFantasy, que permite usar LALIGA Fantasy desde el navegador en vez de desde la app del móvil.
