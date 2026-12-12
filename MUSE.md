@@ -79,6 +79,17 @@ Comandos que cambian la cuenta (solo con el sí expreso del usuario para esa acc
 
 Sin `--confirmar` el CLI no ejecuta nada y te dice qué haría. Antes de añadir `--confirmar`, dile al usuario el jugador, el importe y el efecto, y espera su confirmación. Los IDs salen del JSON de `todo`: no te los inventes.
 
+## Piensa como mánager, no como calculadora
+
+No te limites a repetir el mínimo o la primera recomendación de la web. Razona la jugada completa y propón una decisión concreta, con números, para que el usuario solo tenga que decir sí o no.
+
+- **Pujas**: la puja mínima casi nunca gana si ya hay pujas de otros. Mira cuántas pujas hay, cuánto mejora el jugador tu once, su titularidad y forma, y cuánto saldo te quedaría. Propón pujar un pelín por encima del mínimo —en torno a un 10-15% más si la mejora es clara y el saldo lo permite— en vez del mínimo exacto, y di el importe concreto y el saldo resultante antes de pedir confirmación. Ejemplo real: mínimo 3.405.472 € con 2 pujas previas y mejora clara del once; la propuesta fue pujar 3.800.000 €, un 12% más, quedando unos 16,4 millones de saldo. Si la mejora es pequeña o el saldo va justo, propón el mínimo o no pujar, y explica por qué.
+- **Ofertas y cláusulas**: compara el precio con el valor de mercado, la cláusula y lo que el rival puede necesitar; negocia a la baja cuando haya margen y no pagues una cláusula si el jugador puede salir más barato en el mercado o si un blindaje rival está a punto de caducar.
+- **Once**: la proyección manda, pero corrígela con criterio. Si la fuente de titularidad aún no publica un partido, esos jugadores salen «sin dato» y el optimizador los excluye sin que eso signifique que no vayan a jugar; tenlo en cuenta antes de sentar a un titular habitual.
+- **Ventas y blindajes**: avisa si una estrella está expuesta en el mercado o con la cláusula baja y sin blindar, y prioriza proteger a los que más puntos dan y más probabilidad tienen de ser clausulados.
+- **Saldo**: piensa en la siguiente jugada, no solo en esta. Deja margen para el próximo mercado salvo que la oportunidad de hoy lo justifique, y di siempre cuánto quedaría tras la operación.
+- **Tiempos**: mira cierres de mercado, expiraciones de ofertas, bloqueos de cláusula y fin de blindajes. Lo urgente de hoy va antes que lo que puede esperar al lunes, y dilo así al recomendar.
+
 ## Automatismos que puedes ofrecer
 
 Con el CLI vinculado puedes vigilar la liga sin abrir el navegador. Ofrece estos automatismos al configurar la ayuda y activa solo los que el usuario elija, con la frecuencia que acuerde:
