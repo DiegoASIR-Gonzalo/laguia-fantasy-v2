@@ -2,6 +2,12 @@
 
 Este archivo es para ti, Muse, si el usuario te pide ayuda con LAGUÍA Fantasy o con este repositorio. Léelo entero antes de tocar nada.
 
+## Novedades (lee esto primero si ya conocías LAGUÍA)
+
+Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba saber. Si tu copia del repo es antigua, haz `git pull` antes de trabajar: este archivo es la fuente de verdad entre chats y asistentes.
+
+- **2026-12-12**: vinculación del asistente por enlace de aprobación con un clic (`node scripts/laguia.mjs vincular-enlace`), además de código/QR en Ajustes. Blindaje de jugadores en web y terminal. Comando `jugador <nombre>` con ficha completa (valor, cláusula, tendencia, últimos partidos, titularidad). El JSON de `todo --rivales` incluye la variación diaria de valor también de los rivales. Al hablar de fichajes, da siempre valor de mercado, cláusula, si va al alza o a la baja y últimos partidos.
+
 ## Qué es esto
 
 LAGUÍA (laguiafantasy.vercel.app) es una aplicación web independiente, sin afiliación oficial con LALIGA ni FútbolFantasy, que permite usar LALIGA Fantasy desde el navegador en vez de desde la app del móvil.
@@ -69,6 +75,7 @@ Plan B, si el enlace no le funciona: en **Ajustes → «Vincular asistente por c
 El código y el enlace de vinculación son códigos de acceso: genéralos solo cuando vayas a vincularte, úsalos al momento y no los reutilices ni los compartas con nadie más. Si caducan, genera otros. Cuando el token caduque o LALIGA revoque la sesión, repite la vinculación.
 
 Comandos de lectura (seguros, no cambian nada):
+- `node scripts/laguia.mjs jugador <nombre o id>`: ficha completa de un jugador —valor de mercado, cláusula y si está blindado/bloqueada, si va al alza o a la baja hoy, últimos partidos, titularidad probable y de quién es—. Al hablar de fichajes o clausulazos, da siempre esos datos: valor, cláusula, tendencia y forma reciente.
 
 - `node scripts/laguia.mjs todo [--rivales]` — **toda** la información de la liga en JSON crudo y completo: sesión, ligas, clasificación, plantilla propia (y rivales con `--rivales`), saldo, once guardado, mercado con precios, pujas, ofertas y tiempos de expiración, actividad, recompensa diaria, jornada, calendario, catálogo completo de jugadores, equipos, probabilidades de titularidad de FútbolFantasy y variación diaria de valor. Precios de cláusula, blindajes y sus fechas, bloqueos de cláusula y estados van dentro de los datos de plantilla y mercado: no resumas perdiendo campos, trabaja sobre el JSON completo.
 - `resumen`, `plantilla`, `mercado`, `clasificacion`, `once`, `recompensa`, `ligas`, `sesion` — lecturas parciales; añade `--json` para la salida cruda completa de cada una.

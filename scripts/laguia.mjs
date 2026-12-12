@@ -114,7 +114,19 @@ async function todo(wanted, {rivales = false} = {}) {
       dataPath('/v3/teams-master'),
       request('/api/ff', {auth: false}).catch(e => ({error: e.message})),
     ]);
-  const ids = [...new Set([...list(roster), ...list(market)].map(playerId).filter(Boolean))];
+  let plantillasRivales;
+  if (rivales) {
+    plantillasRivales = {};
+    for (const row of list(standing)) {
+      const rivalId = String(row.teamId ?? row.team?.id ?? row.id ?? '');
+      if (rivalId && rivalId !== teamId) {
+        plantillasRivales[rivalId] = await dataPath(`${base}/leagues/${leagueId}/teams/${rivalId}`)
+          .catch(e => ({error: e.message}));
+      }
+    }
+  }
+  const rivalItems = plantillasRivales ? Object.values(plantillasRivales).flatMap(r => list(r)) : [];
+  const ids = [...new Set([...list(roster), ...list(market), ...rivalItems].map(playerId).filter(Boolean))];
   const dailyChanges = {};
   for (let i = 0; i < ids.length; i += 40) {
     const part = await request('/api/daily-changes?ids=' + ids.slice(i, i + 40).join(','), {auth: false}).catch(() => null);
@@ -139,16 +151,7 @@ async function todo(wanted, {rivales = false} = {}) {
     probabilidadesTitularidad: titularidad,
     variacionDiariaValor: dailyChanges,
   };
-  if (rivales) {
-    out.plantillasRivales = {};
-    for (const row of list(standing)) {
-      const rivalId = String(row.teamId ?? row.team?.id ?? row.id ?? '');
-      if (rivalId && rivalId !== teamId) {
-        out.plantillasRivales[rivalId] = await dataPath(`${base}/leagues/${leagueId}/teams/${rivalId}`)
-          .catch(e => ({error: e.message}));
-      }
-    }
-  }
+  if (plantillasRivales) out.plantillasRivales = plantillasRivales;
   return out;
 }
 
@@ -214,6 +217,66 @@ async function vincularEnlace() {
   throw new Error('Nadie aprobó la vinculación en 5 minutos. Genera otro enlace con: node scripts/laguia.mjs vincular-enlace');
 }
 
+// Ficha completa de un jugador: valor, cláusula, alza/baja, últimos
+// partidos, titularidad y de quién es. Busca por nombre o id.
+async function fichaJugador(wanted) {
+  if (!wanted) throw new Error('Uso: node scripts/laguia.mjs jugador <nombre o id>');
+  const data = await todo(null, {rivales: true});
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const query = norm(wanted);
+  const catalogue = list(data.catalogoJugadores);
+  const matches = catalogue.filter(pl => String(pl.id) === String(wanted)
+    || norm(pl.nickname).includes(query) || norm(pl.name).includes(query));
+  if (!matches.length) throw new Error(`No encuentro a «${wanted}» en el catálogo.`);
+  const fichas = matches.slice(0, 5).map(pl => {
+    const id = String(pl.id);
+    let dueno = 'libre / mercado LALIGA';
+    let clausula = null, blindado = null, bloqueoClausula = null, ficha = null;
+    const buscar = (items, nombre) => {
+      for (const it of list(items)) {
+        if (playerId(it) === id) {
+          dueno = nombre;
+          clausula = it.buyoutClause ?? null;
+          blindado = it.isShielded ?? null;
+          bloqueoClausula = it.buyoutClauseLockedEndTime ?? null;
+          ficha = it.playerTeamId ?? null;
+        }
+      }
+    };
+    buscar(data.miPlantilla, 'tuyo');
+    for (const [teamId, plantilla] of Object.entries(data.plantillasRivales || {})) {
+      const row = list(data.clasificacion).find(r => String(r.teamId ?? r.team?.id ?? r.id ?? '') === teamId);
+      buscar(plantilla, 'rival: ' + (row?.team?.manager?.managerName || row?.managerName || teamId));
+    }
+    const anuncio = list(data.mercado).find(it => playerId(it) === id);
+    const variacion = data.variacionDiariaValor?.[id] ?? null;
+    const titularidad = data.probabilidadesTitularidad?.players?.[id] ?? null;
+    return {
+      id, nombre: pl.name || pl.nickname, apodo: pl.nickname,
+      posicion: pl.position || pl.positionId, estado: pl.playerStatus,
+      valorMercado: Number(pl.marketValue) || null,
+      variacionHoy: variacion,
+      tendencia: variacion == null ? null : variacion > 0 ? 'al alza' : variacion < 0 ? 'a la baja' : 'estable',
+      clausula, blindado, bloqueoClausula, ficha, dueno,
+      enMercado: anuncio ? {anuncioId: anuncio.id, precio: anuncio.salePrice, pujas: anuncio.numberOfBids, expira: anuncio.expirationDate} : null,
+      puntos: pl.points, media: pl.averagePoints,
+      ultimosPartidos: (pl.weekPoints || []).slice(-5),
+      titularidad,
+      saldo: data.miSaldo?.teamMoney ?? null,
+    };
+  });
+  const human = fichas.map(f => [
+    `${f.apodo} (${f.nombre}) · ${f.dueno}${f.estado && f.estado !== 'ok' ? ' · ' + f.estado : ''}`,
+    `Valor de mercado: ${money(f.valorMercado)}${f.variacionHoy != null ? ` (${f.tendencia}, ${f.variacionHoy > 0 ? '+' : ''}${money(f.variacionHoy)} hoy)` : ''}`,
+    f.clausula ? `Cláusula: ${money(f.clausula)}${f.blindado ? ' · blindado' : ''}${f.bloqueoClausula && Date.parse(f.bloqueoClausula) > Date.now() ? ' · bloqueada hasta ' + f.bloqueoClausula : ' · desbloqueada'}` : 'Sin cláusula (no es de ningún mánager)',
+    f.enMercado ? `En el mercado: ${money(f.enMercado.precio)} · ${f.enMercado.pujas ?? 0} pujas · expira ${f.enMercado.expira}` : '',
+    `Puntos: ${f.puntos} · media ${Number(f.media || 0).toFixed(2)}`,
+    `Últimos partidos: ${f.ultimosPartidos.map(w => `J${w.weekNumber}: ${w.points}`).join(' · ') || 'sin datos'}`,
+    f.titularidad ? `Titularidad: ${f.titularidad.p}% (jornada ${f.titularidad.w} vs ${f.titularidad.rival})` : 'Titularidad: sin dato',
+  ].filter(Boolean).join('\n')).join('\n\n');
+  print(fichas.length === 1 ? fichas[0] : fichas, human);
+}
+
 async function main() {
   switch (command) {
     case 'vincular': {
@@ -226,6 +289,9 @@ async function main() {
     }
     case 'vincular-enlace':
       await vincularEnlace();
+      break;
+    case 'jugador':
+      await fichaJugador(positional.slice(1).join(' '));
       break;
     case 'sesion':
       print(await request('/api/assistant/session'));
@@ -318,6 +384,7 @@ async function main() {
 
   vincular-enlace                Genera un enlace; el usuario aprueba con un clic
   vincular <codigo>              Canjea el código de Ajustes (5 min) por el token
+  jugador <nombre o id>          Ficha: valor, cláusula, tendencia, forma
   sesion                         Estado de la sesión vinculada
   ligas                          Tus ligas y equipos
   todo [liga] [--rivales]        TODA la información de la liga en JSON
