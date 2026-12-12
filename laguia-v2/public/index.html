@@ -3313,7 +3313,7 @@ function clearChart(plot) {
 }
 
 function inspectChartPointer(event) {
- const plot = event.target.closest('.chart-plot');
+ const plot = event.target?.closest?.('.chart-plot');
  if (!plot) return;
  const {left,width} = plot.getBoundingClientRect();
  const position = ((event.clientX - left) / width * chartWidth - chartInset) / (chartWidth - 2 * chartInset);
@@ -3325,7 +3325,7 @@ document.addEventListener('pointermove', event => {
  if (event.pointerType !== 'touch' || event.buttons) inspectChartPointer(event);
 });
 document.addEventListener('pointerout', event => {
- const plot = event.target.closest('.chart-plot');
+ const plot = event.target?.closest?.('.chart-plot');
  if (plot && event.pointerType !== 'touch' && !plot.contains(event.relatedTarget) && !plot.matches(':focus-within')) clearChart(plot);
 });
 document.addEventListener('pointerdown', event => {
