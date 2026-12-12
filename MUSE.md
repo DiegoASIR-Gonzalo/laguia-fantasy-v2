@@ -69,6 +69,7 @@ Plan B, si el enlace no le funciona: en **Ajustes → «Vincular asistente por c
 El código y el enlace de vinculación son códigos de acceso: genéralos solo cuando vayas a vincularte, úsalos al momento y no los reutilices ni los compartas con nadie más. Si caducan, genera otros. Cuando el token caduque o LALIGA revoque la sesión, repite la vinculación.
 
 Comandos de lectura (seguros, no cambian nada):
+- `node scripts/laguia.mjs jugador <nombre o id>`: ficha completa de un jugador —valor de mercado, cláusula y si está blindado/bloqueada, si va al alza o a la baja hoy, últimos partidos, titularidad probable y de quién es—. Al hablar de fichajes o clausulazos, da siempre esos datos: valor, cláusula, tendencia y forma reciente.
 
 - `node scripts/laguia.mjs todo [--rivales]` — **toda** la información de la liga en JSON crudo y completo: sesión, ligas, clasificación, plantilla propia (y rivales con `--rivales`), saldo, once guardado, mercado con precios, pujas, ofertas y tiempos de expiración, actividad, recompensa diaria, jornada, calendario, catálogo completo de jugadores, equipos, probabilidades de titularidad de FútbolFantasy y variación diaria de valor. Precios de cláusula, blindajes y sus fechas, bloqueos de cláusula y estados van dentro de los datos de plantilla y mercado: no resumas perdiendo campos, trabaja sobre el JSON completo.
 - `resumen`, `plantilla`, `mercado`, `clasificacion`, `once`, `recompensa`, `ligas`, `sesion` — lecturas parciales; añade `--json` para la salida cruda completa de cada una.
