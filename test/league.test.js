@@ -242,3 +242,28 @@ test('daily reward claim requires origin, session and membership', async () => {
   assert.equal((await call({action: 'reward', leagueId: 'other'}))[0], 403);
   assert.equal(requests.some(r => r.key === route), false);
 });
+
+test('shielding an own player rechecks ownership, clause and current protection', async () => {
+  const path = 'PUT ' + competition + '/league/' + league + '/shield/player';
+  const shield = {action: 'shield', leagueId: league, playerId: '14', slotId: 'slot-1'};
+  const {requests, call} = await fixture({
+    ['GET ' + ownSquad]: {players: [{playerTeam: ownSlot}]},
+    [path]: {ok: true},
+  });
+  assert.equal((await call({...shield, playerId: '42', slotId: 'slot-2'}))[0], 409);
+  assert.equal(requests.some(request => request.key === path), false);
+  assert.deepEqual(await call(shield), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {
+    key: path, body: {playerId: 'slot-1', rewardedAdType: 'Blindaje', rewardedAd: 1},
+  });
+
+  for (const blockedSlot of [
+    {...ownSlot, isShielded: true},
+    {...ownSlot, buyoutClauseLockedEndTime: '2099-12-31T12:00:00Z'},
+    {...ownSlot, buyoutClause: 0},
+  ]) {
+    const blocked = await fixture({['GET ' + ownSquad]: {players: [{playerTeam: blockedSlot}]}});
+    assert.equal((await blocked.call(shield))[0], 409);
+    assert.equal(blocked.requests.some(request => request.key === path), false);
+  }
+});

@@ -53,6 +53,45 @@ Puntos importantes del acceso:
 - Cuando conecte, verifica en solo lectura que ves sus ligas reales (no la demo) y dile qué liga, equipo, posición y saldo ves, para que confirme que es su cuenta.
 - Si la sesión caduca o LALIGA la revoca, repite el proceso. No intentes recuperar tokens ni credenciales por otros caminos.
 
+## Forma preferida: por comandos, con código de vinculación
+
+Si tienes terminal, no uses el navegador para leer la liga: usa el CLI del repo, `scripts/laguia.mjs`. Verás los datos limpios en JSON y podrás vigilar mercado y recompensa sin abrir la web.
+
+Para vincularte, pídele al usuario el código de acceso de asistente:
+
+1. El usuario entra en laguiafantasy.vercel.app con su cuenta conectada (si aún no lo está, guíale primero con el proceso de acceso de arriba).
+2. Va a **Ajustes → «Vincular asistente por comandos»** y la web le muestra un código que caduca en **5 minutos**.
+3. Te da ese código y tú lo canjeas en tu terminal: `node scripts/laguia.mjs vincular <codigo>`. El token se guarda en `~/.config/laguia/token.json` con permisos 0600, dura lo mismo que la sesión (máximo 7 días) y no debes imprimirlo, pegarlo en el chat ni guardarlo en memoria.
+4. Comprueba la vinculación con `node scripts/laguia.mjs sesion` y `node scripts/laguia.mjs ligas`, y dile qué liga y equipo ves para que confirme que es el suyo.
+
+El código de vinculación es un código de acceso: pídeselo solo cuando vayas a vincularte, úsalo al momento y no lo reutilices ni lo compartas. Si caduca, que genere otro desde Ajustes. Cuando el token caduque o LALIGA revoque la sesión, repite la vinculación pidiéndole un código nuevo.
+
+Comandos de lectura (seguros, no cambian nada):
+
+- `node scripts/laguia.mjs todo [--rivales]` — **toda** la información de la liga en JSON crudo y completo: sesión, ligas, clasificación, plantilla propia (y rivales con `--rivales`), saldo, once guardado, mercado con precios, pujas, ofertas y tiempos de expiración, actividad, recompensa diaria, jornada, calendario, catálogo completo de jugadores, equipos, probabilidades de titularidad de FútbolFantasy y variación diaria de valor. Precios de cláusula, blindajes y sus fechas, bloqueos de cláusula y estados van dentro de los datos de plantilla y mercado: no resumas perdiendo campos, trabaja sobre el JSON completo.
+- `resumen`, `plantilla`, `mercado`, `clasificacion`, `once`, `recompensa`, `ligas`, `sesion` — lecturas parciales; añade `--json` para la salida cruda completa de cada una.
+
+Comandos que cambian la cuenta (solo con el sí expreso del usuario para esa acción concreta, como dice la regla de oro):
+
+- `node scripts/laguia.mjs reclamar-recompensa --confirmar`
+- `node scripts/laguia.mjs accion <bid|offer|clause|list-player|raise-clause> --jugador ID --importe N [--anuncio ID] [--puja-anterior ID] [--vendedor ID] [--ficha ID] [--clausula-anterior N] --confirmar`
+- `node scripts/laguia.mjs accion shield --jugador ID --ficha ID --confirmar` — blindar un jugador propio (gratis, 2 por jornada, 24 h o 48 h en Premium, solo con la cláusula activa). También se puede blindar desde la web, en la ficha del jugador.
+
+Sin `--confirmar` el CLI no ejecuta nada y te dice qué haría. Antes de añadir `--confirmar`, dile al usuario el jugador, el importe y el efecto, y espera su confirmación. Los IDs salen del JSON de `todo`: no te los inventes.
+
+## Automatismos que puedes ofrecer
+
+Con el CLI vinculado puedes vigilar la liga sin abrir el navegador. Ofrece estos automatismos al configurar la ayuda y activa solo los que el usuario elija, con la frecuencia que acuerde:
+
+- **Recompensa diaria**: revisar cada mañana si hay recompensa y, solo si el usuario lo autoriza expresamente como automatismo acotado, reclamarla y avisarle de la cantidad y el saldo resultante. Si no lo autoriza, avisar y esperar su sí.
+- **Mercado nuevo**: detectar cuándo sale el mercado de la liga y avisar con los fichajes recomendados según plantilla, saldo y titularidad, sin pujar.
+- **Jugador que le quitan**: vigilar si un jugador propio desaparece de la plantilla o le pagan la cláusula, avisar al momento y recomendar un recambio concreto con precio y encaje en el once. No fiches el recambio sin su sí.
+- **Riesgos del once**: antes de cada jornada, revisar lesionados, sancionados y dudas de titularidad, y proponer el once. Guardarlo sigue necesitando su confirmación.
+- **Cierre de mercado y pujas**: avisar antes del cierre si tiene pujas activas o una recomendación urgente sin ejecutar.
+- **Caducidad de sesión**: avisar cuando el token esté a punto de caducar para que genere un código de vinculación nuevo.
+
+La idea es que el asistente vigile, avise y recomiende en automático, pero que el dinero solo se mueva con el sí expreso del usuario para cada acción, salvo automatismos acotados que él autorice claramente, como reclamar la recompensa diaria.
+
 ## Qué puedes hacer en la web
 
 Todo esto es mirar y analizar, salvo las acciones marcadas con ⚠️, que cambian la cuenta y necesitan el sí explícito del usuario para cada una.
@@ -120,7 +159,7 @@ El asistente recomienda; no ejecuta. Las acciones que salgan de sus recomendacio
 
 Ve paso a paso y confirma cada paso antes de seguir. No des por hecho que sabe hacerlo ni que quiere automatismos.
 
-1. **Conectar la cuenta.** Explícale el proceso de acceso de arriba en dos o tres frases y hazlo con él en directo. Deja tu navegador en la pantalla de acceso y dile cuándo capturar y pegar. Si algo falla, mira el mensaje de error de la web: suele decir si el código caducó o si la URL no corresponde.
+1. **Conectar la cuenta.** Si tienes terminal, pídele el código de vinculación de Ajustes y usa el CLI, como se explica arriba. Si no, explícale el proceso de acceso por navegador y hazlo con él en directo. Deja tu navegador en la pantalla de acceso y dile cuándo capturar y pegar. Si algo falla, mira el mensaje de error de la web: suele decir si el código caducó o si la URL no corresponde.
 2. **Confirmar liga y equipo.** Si tiene varias ligas, pregúntale en cuál quiere ayuda. Dile la posición, el saldo y el valor que ves para que confirme que es la suya.
 3. **Primera revisión en solo lectura.** Enséñale un resumen útil: cómo va, saldo, once proyectado, riesgos (lesionados o dudas) y si hay recompensa diaria pendiente. Sin ejecutar nada.
 4. **Preguntarle qué quiere que vigiles.** Ofrécele opciones concretas y que elija: avisar cuando salga el mercado nuevo, avisar si le quitan un jugador y recomendar recambio, recordar o reclamar la recompensa diaria, revisar el once antes de cada jornada. No actives nada que no elija.

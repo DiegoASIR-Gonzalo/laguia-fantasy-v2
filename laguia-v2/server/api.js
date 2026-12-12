@@ -22,10 +22,14 @@ function claims(token){try{return JSON.parse(new TextDecoder().decode(unb64(toke
 function identity(raw){const c=claims(raw.id_token||raw.access_token||'');return {name:c.name||c.given_name||'',userId:c.sub||c.oid||'',email:c.email||c.emails?.[0]||''}}
 function expiry(raw){const token=raw.access_token||raw.id_token;return Number(raw.expires_on)*1000||Number(claims(token||'').exp)*1000||Date.now()+(Number(raw.expires_in)||3600)*1000}
 async function tokenRequest(values,fetcher){const response=await fetcher(IDP+'token?p='+POLICY,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({client_id:CLIENT,scope:'openid offline_access',...values}),signal:AbortSignal.timeout(20000)});const raw=await response.json();if(!response.ok||!(raw.access_token||raw.id_token)){const error=Error(response.status>=500?'LALIGA no responde ahora. Vuelve a intentarlo.':'LALIGA no ha aceptado la autorización. Abre un acceso nuevo y vuelve a conectar.');error.status=response.status>=500?502:401;throw error}return raw}
+async function refreshSession(session,fetcher){if(session.expires>=Date.now()+180000)return session;if(!session.refresh)return null;const digest=b64(await crypto.subtle.digest('SHA-256',encoder.encode(session.refresh)));let work=inflight.get(digest);if(!work){work=(async()=>{const fresh=await tokenRequest({grant_type:'refresh_token',refresh_token:session.refresh},fetcher);return {...session,access:fresh.access_token||fresh.id_token,refresh:fresh.refresh_token||session.refresh,expires:expiry(fresh)}})();inflight.set(digest,work);work.finally(()=>{setTimeout(()=>inflight.delete(digest),5000)}).catch(()=>{})}try{return await work}catch(error){if(error.status===401)return null;throw error}}
 async function sessionFrom(request,env,fetcher,headers){const jar=cookies(request);let sealed='';for(let i=0;i<6;i++)sealed+=jar['__Secure-lg_s'+i]||'';let session=await unseal(sealed,env);if(!session)return null;const user=request.headers.get('oai-authenticated-user-id')||'';if(session.owner&&user!==session.owner)return null;
- if(session.expires<Date.now()+180000){if(!session.refresh){clearSession(headers);return null}const digest=b64(await crypto.subtle.digest('SHA-256',encoder.encode(session.refresh)));let work=inflight.get(digest);if(!work){work=(async()=>{const fresh=await tokenRequest({grant_type:'refresh_token',refresh_token:session.refresh},fetcher);return {...session,access:fresh.access_token||fresh.id_token,refresh:fresh.refresh_token||session.refresh,expires:expiry(fresh)}})();inflight.set(digest,work);work.finally(()=>{setTimeout(()=>inflight.delete(digest),5000)}).catch(()=>{})}try{session=await work;await setSession(headers,session,env)}catch(error){if(error.status===401){clearSession(headers);return null}throw error}}
- return session;
+ const fresh=await refreshSession(session,fetcher);if(!fresh){clearSession(headers);return null}if(fresh!==session)await setSession(headers,fresh,env);return fresh;
 }
+// Token de asistente: la sesión sellada con SESSION_SECRET, para usar LAGUÍA
+// por comandos sin navegador. Se obtiene con un código de vinculación de
+// 5 minutos generado desde la web con la sesión ya iniciada.
+async function assistantSession(request,env,fetcher,headers){const auth=request.headers.get('authorization')||'';const token=auth.startsWith('Bearer ')?auth.slice(7).trim():'';const payload=await unseal(token,env);if(!payload||payload.kind!=='assistant'||!payload.session)return null;const fresh=await refreshSession(payload.session,fetcher);if(!fresh)return null;if(fresh!==payload.session)headers.set('x-laguia-assistant-token',await seal({kind:'assistant',session:fresh,until:fresh.until},env));return fresh}
 function sessionInfo(s){return {authenticated:!!s,...(s?{managerName:s.managerName,userId:s.userId,expiresAt:new Date(s.until).toISOString(),tokenExpiresAt:new Date(s.expires).toISOString(),renewable:!!s.refresh,remember:s.remember}:{} )}}
 async function official(path,session,fetcher,options={}){return fetcher(API+path+(path.includes('?')?'&':'?')+'x-lang=es',{method:options.method||'GET',headers:{'x-app':'2','x-lang':'es','accept':'application/json','referer':'https://fantasy.laliga.com/',...(session?{authorization:'Bearer '+session.access}:{}),...(options.body?{'content-type':'application/json'}:{})},body:options.body?JSON.stringify(options.body):undefined,signal:AbortSignal.timeout(20000)})}
 const safeId=id=>/^[a-zA-Z0-9_-]{1,100}$/.test(String(id));
@@ -274,7 +278,8 @@ async function ownPlayerAction(input, member, session, fetcher) {
   if (!validId(slotId)) throw fail(400, 'No se ha identificado al jugador de tu plantilla.');
   const leaguePath = competition + '/league/' + id;
   const selling = action === 'list-player';
-  const contextPath = selling ? leaguePath + '/market' : competition + '/teams/' + teamId + '/money';
+  const shielding = action === 'shield';
+  const contextPath = selling ? leaguePath + '/market' : shielding ? competition + '/leagues/' + id + '/teams/' + teamId : competition + '/teams/' + teamId + '/money';
   const [roster, context] = await Promise.all([
     gameRead(competition + '/leagues/' + id + '/teams/' + teamId, session, fetcher),
     gameRead(contextPath, session, fetcher),
@@ -282,6 +287,22 @@ async function ownPlayerAction(input, member, session, fetcher) {
   const player = rosterEntry(roster, playerId, slotId);
   if (!player) throw fail(409, 'El jugador ya no está en tu plantilla. Actualiza la liga.');
   const slot = playerSlot(player);
+  if (shielding) {
+    if ([true, 'true', 1, '1'].includes(slot.isShielded) || Date.parse(slot.shieldedEndDate) > Date.now()) {
+      throw fail(409, 'El jugador ya está blindado.');
+    }
+    const clause = numeric(slot.buyoutClause ?? slot.releaseClause ?? slot.clauseValue);
+    if (!positiveAmount(clause)) throw fail(409, 'Solo se puede blindar a un jugador con la cláusula activa.');
+    if (Date.parse(slot.buyoutClauseLockedEndTime) > Date.now()) {
+      throw fail(409, 'La cláusula todavía está bloqueada; no hace falta blindaje.');
+    }
+    // Mismo flujo que la app oficial tras el anuncio: PUT con la ficha.
+    return {
+      path: leaguePath + '/shield/player',
+      method: 'PUT',
+      body: {playerId: slotId, rewardedAdType: 'Blindaje', rewardedAd: 1},
+    };
+  }
   if (selling) {
     const minimum = numeric(masterOf(player).marketValue ?? player.marketValue);
     if (!positiveAmount(minimum)) throw fail(502, 'No se ha podido comprobar el valor de mercado.');
@@ -314,8 +335,9 @@ async function ownPlayerAction(input, member, session, fetcher) {
 async function submitLeagueAction(input, session, fetcher) {
   const {action, leagueId, playerId, amount} = input ?? {};
   const reward = action === 'reward';
-  if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause'].includes(action) || !validId(leagueId) ||
-      (!reward && (!validId(playerId) || !positiveAmount(amount)))) {
+  if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause', 'shield'].includes(action) || !validId(leagueId) ||
+      (!reward && action !== 'shield' && (!validId(playerId) || !positiveAmount(amount))) ||
+      (action === 'shield' && !validId(playerId))) {
     throw fail(400, 'Operación, jugador o importe no válido.');
   }
   const member = await leagueMember(leagueId, session, fetcher);
@@ -328,7 +350,7 @@ async function submitLeagueAction(input, session, fetcher) {
     }
     let operation;
     if (action === 'clause') operation = await clauseAction(input, member, session, fetcher);
-    else if (action === 'list-player' || action === 'raise-clause') operation = await ownPlayerAction(input, member, session, fetcher);
+    else if (action === 'list-player' || action === 'raise-clause' || action === 'shield') operation = await ownPlayerAction(input, member, session, fetcher);
     else operation = await marketAction(input, member, session, fetcher);
     const {path, method, body} = operation;
     const response = await official(path, session, fetcher, {method, body})
@@ -364,7 +386,7 @@ async function leagueEndpoint(request, url, session, fetcher, headers) {
 }
 
 export async function handleApi(request,env,fetcher=fetch){const url=new URL(request.url);const headers=new Headers({'cache-control':'no-store','content-type':'application/json; charset=utf-8','x-content-type-options':'nosniff'});try{
- const origin=request.headers.get('origin');if(!['GET','HEAD'].includes(request.method)&&origin!==url.origin)return json({error:'La solicitud debe proceder de esta página.'},403);
+ const origin=request.headers.get('origin');const assistantRoute=url.pathname.startsWith('/api/assistant/')&&url.pathname!=='/api/assistant/pair';if(!['GET','HEAD'].includes(request.method)&&!assistantRoute&&origin!==url.origin)return json({error:'La solicitud debe proceder de esta página.'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204});
  if(url.pathname==='/api/health')return json({ok:true,version:'2.0.0',authConfigured:!!env.SESSION_SECRET});
  if(url.pathname==='/api/auth/start'){
@@ -392,6 +414,34 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
  }
  if(url.pathname==='/api/auth'&&request.method==='DELETE'){clearSession(headers);return new Response(JSON.stringify({authenticated:false}),{headers})}
  if(url.pathname==='/api/auth'&&request.method==='GET'){const s=await sessionFrom(request,env,fetcher,headers);return new Response(JSON.stringify(sessionInfo(s)),{headers})}
+ if(url.pathname==='/api/assistant/pair'){
+  if(request.method!=='POST')return json({error:'Método no admitido.'},405);
+  const session=await sessionFrom(request,env,fetcher,headers);
+  if(!session)return json({error:'Conecta tu cuenta para vincular el asistente.'},401);
+  const code=await seal({kind:'assistant-pair',session,until:Math.min(session.until,Date.now()+300000)},env);
+  return json({code,expiresInSeconds:300,sessionExpiresAt:new Date(session.until).toISOString()},200,headers);
+ }
+ if(url.pathname==='/api/assistant/exchange'){
+  if(request.method!=='POST')return json({error:'Método no admitido.'},405);
+  const body=await request.json().catch(()=>null);
+  const payload=await unseal(String(body?.code||''),env);
+  if(!payload||payload.kind!=='assistant-pair'||!payload.session)return json({error:'El código de vinculación no es válido o ha caducado. Genera otro desde Ajustes.'},401);
+  const token=await seal({kind:'assistant',session:payload.session,until:payload.session.until},env);
+  return json({token,expiresAt:new Date(payload.session.until).toISOString()},200,headers);
+ }
+ if(url.pathname==='/api/assistant/session'){
+  if(request.method!=='GET')return json({error:'Método no admitido.'},405);
+  const session=await assistantSession(request,env,fetcher,headers);
+  if(!session)return json({error:'El token de asistente no es válido o ha caducado. Vincula de nuevo tu cuenta.'},401);
+  return new Response(JSON.stringify(sessionInfo(session)),{headers});
+ }
+ if(url.pathname==='/api/assistant/league'){
+  if(!['GET','POST'].includes(request.method))return json({error:'Método no admitido.'},405);
+  const session=await assistantSession(request,env,fetcher,headers);
+  if(!session)return json({error:'El token de asistente no es válido o ha caducado. Vincula de nuevo tu cuenta.'},401);
+  try{return await leagueEndpoint(request,url,session,fetcher,headers)}
+  catch(error){throw error}
+ }
  if(url.pathname==='/api/league'){
   if(!['GET','POST'].includes(request.method))return json({error:'Método no admitido.'},405);
   const session=await sessionFrom(request,env,fetcher,headers);
@@ -432,12 +482,12 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
  if(url.pathname==='/api/ff'){
   if(request.method!=='GET')return json({error:'Método no admitido.'},405);const r=await fetcher('https://laguia-fantasy.vercel.app/api/titularidad',{headers:{accept:'application/json'},signal:AbortSignal.timeout(15000)});if(!r.ok)return json({error:'FútbolFantasy no está disponible. Se conservan los últimos datos con su fecha.'},502);headers.set('cache-control','public, max-age=300');return new Response(r.body,{headers});
  }
- if(url.pathname!=='/api/data')return json({error:'Ruta no encontrada.'},404);
+ if(url.pathname!=='/api/data'&&url.pathname!=='/api/assistant/data')return json({error:'Ruta no encontrada.'},404);
  const path=url.searchParams.get('path')||'';const publicPath=/^\/v1\/competition\/1\/(players|player\/[\w-]+(?:\/market-value)?|week\/current|calendar)$/.test(path)||path==='/v3/teams-master';
  const privateRead=/^\/v1\/competition\/1\/(leagues|leagues\/[\w-]+\/(standing|teams\/[\w-]+|activity\/0)|league\/[\w-]+\/market|teams\/[\w-]+\/(money|lineup))$/.test(path);
  const lineup=path.match(/^\/v1\/competition\/1\/teams\/([\w-]+)\/lineup$/);
  if(!publicPath&&!privateRead)return json({error:'Consulta no admitida.'},400);
- const s=publicPath?null:await sessionFrom(request,env,fetcher,headers);if(!publicPath&&!s)return new Response(JSON.stringify({error:'Tu acceso ha caducado. Vuelve a conectar tu cuenta.',authenticated:false}),{status:401,headers});
+ const assistantData=url.pathname==='/api/assistant/data';const s=assistantData?await assistantSession(request,env,fetcher,headers):publicPath?null:await sessionFrom(request,env,fetcher,headers);if((assistantData||!publicPath)&&!s)return new Response(JSON.stringify({error:assistantData?'El token de asistente no es válido o ha caducado. Vincula de nuevo tu cuenta.':'Tu acceso ha caducado. Vuelve a conectar tu cuenta.',authenticated:false}),{status:401,headers});
  let options={};
  if(request.method==='PUT'&&lineup){
   const selectedLeague=url.searchParams.get('leagueId');
@@ -451,5 +501,5 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
   options={method:'PUT',body:Object.fromEntries(['goalkeeper','defender','midfield','striker','tactical_formation'].map(k=>[k,body[k]]))};
  }else if(request.method!=='GET')return json({error:'Método no admitido.'},405);
  const week=url.searchParams.get('weekNumber');const route=path+(week&&/^\d{1,2}$/.test(week)?'?weekNumber='+week:'');const response=await official(route,s,fetcher,options);if(!response.ok){if(response.status===401&&s){clearSession(headers);return new Response(JSON.stringify({error:'LALIGA ha revocado la sesión. Conecta de nuevo tu cuenta.'}),{status:401,headers})}return new Response(JSON.stringify({error:response.status>=500?'LALIGA no está disponible temporalmente.':'LALIGA no ha aceptado la consulta ('+response.status+').'}),{status:response.status,headers})}
- if(publicPath)headers.set('cache-control','public, max-age=180');return new Response(response.body,{status:response.status,headers});
+ if(publicPath&&!assistantData)headers.set('cache-control','public, max-age=180');return new Response(response.body,{status:response.status,headers});
  }catch(error){return new Response(JSON.stringify({error:error.status?error.message:'No se pudo conectar con el servicio. Vuelve a intentarlo.'}),{status:error.status||502,headers})}}
