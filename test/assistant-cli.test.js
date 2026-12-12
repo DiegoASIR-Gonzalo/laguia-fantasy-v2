@@ -90,3 +90,31 @@ test('sin sesión no hay código y un token manipulado no lee nada', async () =>
   }), env, fetcher);
   assert.equal(action.status, 401);
 });
+
+test('relay de vinculación por enlace: exige sesión y reenvía solo a temas válidos', async () => {
+  const {cookies} = await loginCookie();
+  const sent = [];
+  const fetcher = async (url, options) => { sent.push({url: String(url), body: options?.body}); return new Response('ok'); };
+
+  const sinSesion = await handleApi(new Request(origin + '/api/assistant/relay', {
+    method: 'POST', headers: {origin, 'content-type': 'application/json'},
+    body: JSON.stringify({topic: 'laguia-abcdefghijklmnop', payload: 'cifrado'}),
+  }), env, fetcher);
+  assert.equal(sinSesion.status, 401);
+
+  const temaMalo = await handleApi(new Request(origin + '/api/assistant/relay', {
+    method: 'POST', headers: {origin, cookie: cookies, 'content-type': 'application/json'},
+    body: JSON.stringify({topic: 'otro-tema', payload: 'cifrado'}),
+  }), env, fetcher);
+  assert.equal(temaMalo.status, 400);
+  assert.equal(sent.length, 0);
+
+  const ok = await handleApi(new Request(origin + '/api/assistant/relay', {
+    method: 'POST', headers: {origin, cookie: cookies, 'content-type': 'application/json'},
+    body: JSON.stringify({topic: 'laguia-abcdefghijklmnop', payload: 'cifrado'}),
+  }), env, fetcher);
+  assert.equal(ok.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, 'https://ntfy.sh/laguia-abcdefghijklmnop');
+  assert.equal(sent[0].body, 'cifrado');
+});

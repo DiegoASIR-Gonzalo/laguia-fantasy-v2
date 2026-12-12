@@ -57,14 +57,16 @@ Puntos importantes del acceso:
 
 Si tienes terminal, no uses el navegador para leer la liga: usa el CLI del repo, `scripts/laguia.mjs`. Verás los datos limpios en JSON y podrás vigilar mercado y recompensa sin abrir la web.
 
-Para vincularte, pídele al usuario el código de acceso de asistente:
+Para vincularte, la forma más simple es el **enlace de aprobación**, sin códigos que copiar ni fotos:
 
-1. El usuario entra en laguiafantasy.vercel.app con su cuenta conectada (si aún no lo está, guíale primero con el proceso de acceso de arriba).
-2. Va a **Ajustes → «Vincular asistente por comandos»** y la web le muestra un código que caduca en **5 minutos**, también como **código QR**.
-3. Te da ese código —pegado en el chat, como archivo de texto o, lo más simple si habla contigo por WhatsApp o no puede copiar y pegar, con una **foto o captura del QR** para que lo leas sin errores de copia— y tú lo canjeas en tu terminal: `node scripts/laguia.mjs vincular <codigo>`. El token se guarda en `~/.config/laguia/token.json` con permisos 0600, dura lo mismo que la sesión (máximo 7 días) y no debes imprimirlo, pegarlo en el chat ni guardarlo en memoria.
+1. Ejecuta `node scripts/laguia.mjs vincular-enlace`. Imprime un enlace único y se queda esperando hasta 5 minutos.
+2. Mándale ese enlace al usuario y dile que lo abra en el navegador donde tiene LAGUÍA conectado (si aún no lo está, guíale primero con el proceso de acceso de arriba). La web le pregunta «¿Vincular a tu asistente?» y aprueba con un clic.
+3. El código viaja cifrado (ECDH + AES-GCM) a través de un relay público que solo ve texto cifrado; tu terminal lo descifra, lo canjea y guarda el token en `~/.config/laguia/token.json` con permisos 0600. Dura lo mismo que la sesión (máximo 7 días); no debes imprimirlo, pegarlo en el chat ni guardarlo en memoria.
 4. Comprueba la vinculación con `node scripts/laguia.mjs sesion` y `node scripts/laguia.mjs ligas`, y dile qué liga y equipo ves para que confirme que es el suyo.
 
-El código de vinculación es un código de acceso: pídeselo solo cuando vayas a vincularte, úsalo al momento y no lo reutilices ni lo compartas. Si caduca, que genere otro desde Ajustes. Cuando el token caduque o LALIGA revoque la sesión, repite la vinculación pidiéndole un código nuevo.
+Plan B, si el enlace no le funciona: en **Ajustes → «Vincular asistente por comandos»** la web muestra un código de 5 minutos, también como QR por partes a pantalla completa. Te lo da pegado, como archivo o con fotos de los QR, y lo canjeas con `node scripts/laguia.mjs vincular <codigo>`.
+
+El código y el enlace de vinculación son códigos de acceso: genéralos solo cuando vayas a vincularte, úsalos al momento y no los reutilices ni los compartas con nadie más. Si caducan, genera otros. Cuando el token caduque o LALIGA revoque la sesión, repite la vinculación.
 
 Comandos de lectura (seguros, no cambian nada):
 

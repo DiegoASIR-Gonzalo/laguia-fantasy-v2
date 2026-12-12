@@ -11,6 +11,7 @@
 import {mkdir, readFile, writeFile, chmod} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
+import {webcrypto} from 'node:crypto';
 
 const BASE = (process.env.LAGUIA_URL || 'https://laguiafantasy.vercel.app').replace(/\/$/, '');
 const TOKEN_FILE = process.env.LAGUIA_TOKEN_FILE || join(homedir(), '.config', 'laguia', 'token.json');
@@ -165,6 +166,49 @@ const ACTIONS = {
   shield: 'blindar',
 };
 
+const b64urlToBytes = s => Uint8Array.from(Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
+const bytesToB64url = b => Buffer.from(b).toString('base64url');
+
+// Vinculación por enlace: genera un enlace único, el usuario lo abre en su
+// navegador con la sesión conectada y aprueba con un clic. El código viaja
+// cifrado (ECDH P-256 + HKDF + AES-GCM) a través de un relay público
+// (ntfy.sh) que solo ve texto cifrado en un tema aleatorio de un solo uso.
+async function vincularEnlace() {
+  const subtle = webcrypto.subtle;
+  const pair = await subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']);
+  const topic = 'laguia-' + bytesToB64url(webcrypto.getRandomValues(new Uint8Array(18)));
+  const publicKey = bytesToB64url(await subtle.exportKey('raw', pair.publicKey));
+  console.log('Abre este enlace en el navegador donde tienes LAGUÍA conectado y aprueba la vinculación:');
+  console.log(`${BASE}/#vincular=${topic}.${publicKey}`);
+  console.log('Esperando aprobación (5 minutos)…');
+  const deadline = Date.now() + 300000;
+  let since = Math.floor(Date.now() / 1000) - 5;
+  while (Date.now() < deadline) {
+    const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since}`, {headers: {accept: 'application/x-ndjson'}}).catch(() => null);
+    if (res?.ok) {
+      for (const line of (await res.text()).split('\n').filter(Boolean)) {
+        const event = JSON.parse(line);
+        if (event.event !== 'message' || !event.message) continue;
+        since = Math.max(since, event.time || since);
+        try {
+          const payload = JSON.parse(event.message);
+          const webKey = await subtle.importKey('raw', b64urlToBytes(payload.pub), {name: 'ECDH', namedCurve: 'P-256'}, false, []);
+          const secret = await subtle.deriveBits({name: 'ECDH', public: webKey}, pair.privateKey, 256);
+          const hkdf = await subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
+          const key = await subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode(topic), info: new TextEncoder().encode('laguia-vincular')}, hkdf, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+          const code = new TextDecoder().decode(await subtle.decrypt({name: 'AES-GCM', iv: b64urlToBytes(payload.iv)}, key, b64urlToBytes(payload.ct)));
+          const {token, expiresAt} = await request('/api/assistant/exchange', {method: 'POST', body: {code}, auth: false});
+          await saveToken(token, expiresAt);
+          console.log(`Asistente vinculado. Token guardado en ${TOKEN_FILE} (solo lectura para tu usuario), válido hasta ${expiresAt}.`);
+          return;
+        } catch { /* mensaje ajeno o corrupto: seguir esperando */ }
+      }
+    }
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  throw new Error('Nadie aprobó la vinculación en 5 minutos. Genera otro enlace con: node scripts/laguia.mjs vincular-enlace');
+}
+
 async function main() {
   switch (command) {
     case 'vincular': {
@@ -175,6 +219,9 @@ async function main() {
       console.log(`Asistente vinculado. Token guardado en ${TOKEN_FILE} (solo lectura para tu usuario), válido hasta ${expiresAt}.`);
       break;
     }
+    case 'vincular-enlace':
+      await vincularEnlace();
+      break;
     case 'sesion':
       print(await request('/api/assistant/session'));
       break;
@@ -264,6 +311,7 @@ async function main() {
     default:
       console.log(`LAGUÍA por comandos
 
+  vincular-enlace                Genera un enlace; el usuario aprueba con un clic
   vincular <codigo>              Canjea el código de Ajustes (5 min) por el token
   sesion                         Estado de la sesión vinculada
   ligas                          Tus ligas y equipos
