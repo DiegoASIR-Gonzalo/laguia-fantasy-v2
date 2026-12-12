@@ -75,8 +75,22 @@ Comandos que cambian la cuenta (solo con el sí expreso del usuario para esa acc
 
 - `node scripts/laguia.mjs reclamar-recompensa --confirmar`
 - `node scripts/laguia.mjs accion <bid|offer|clause|list-player|raise-clause> --jugador ID --importe N [--anuncio ID] [--puja-anterior ID] [--vendedor ID] [--ficha ID] [--clausula-anterior N] --confirmar`
+- `node scripts/laguia.mjs accion shield --jugador ID --ficha ID --confirmar` — blindar un jugador propio (gratis, 2 por jornada, 24 h o 48 h en Premium, solo con la cláusula activa). También se puede blindar desde la web, en la ficha del jugador.
 
 Sin `--confirmar` el CLI no ejecuta nada y te dice qué haría. Antes de añadir `--confirmar`, dile al usuario el jugador, el importe y el efecto, y espera su confirmación. Los IDs salen del JSON de `todo`: no te los inventes.
+
+## Automatismos que puedes ofrecer
+
+Con el CLI vinculado puedes vigilar la liga sin abrir el navegador. Ofrece estos automatismos al configurar la ayuda y activa solo los que el usuario elija, con la frecuencia que acuerde:
+
+- **Recompensa diaria**: revisar cada mañana si hay recompensa y, solo si el usuario lo autoriza expresamente como automatismo acotado, reclamarla y avisarle de la cantidad y el saldo resultante. Si no lo autoriza, avisar y esperar su sí.
+- **Mercado nuevo**: detectar cuándo sale el mercado de la liga y avisar con los fichajes recomendados según plantilla, saldo y titularidad, sin pujar.
+- **Jugador que le quitan**: vigilar si un jugador propio desaparece de la plantilla o le pagan la cláusula, avisar al momento y recomendar un recambio concreto con precio y encaje en el once. No fiches el recambio sin su sí.
+- **Riesgos del once**: antes de cada jornada, revisar lesionados, sancionados y dudas de titularidad, y proponer el once. Guardarlo sigue necesitando su confirmación.
+- **Cierre de mercado y pujas**: avisar antes del cierre si tiene pujas activas o una recomendación urgente sin ejecutar.
+- **Caducidad de sesión**: avisar cuando el token esté a punto de caducar para que genere un código de vinculación nuevo.
+
+La idea es que el asistente vigile, avise y recomiende en automático, pero que el dinero solo se mueva con el sí expreso del usuario para cada acción, salvo automatismos acotados que él autorice claramente, como reclamar la recompensa diaria.
 
 ## Qué puedes hacer en la web
 

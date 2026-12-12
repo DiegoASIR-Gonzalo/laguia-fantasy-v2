@@ -162,6 +162,7 @@ const ACTIONS = {
   clause: 'pagar la cláusula',
   'list-player': 'poner a la venta',
   'raise-clause': 'subir la cláusula',
+  shield: 'blindar',
 };
 
 async function main() {
@@ -274,7 +275,7 @@ async function main() {
   once [liga]                    Once guardado
   recompensa [liga]              Estado de la recompensa diaria
   reclamar-recompensa [liga] --confirmar
-  accion <bid|offer|clause|list-player|raise-clause> --jugador ID --importe N
+  accion <bid|offer|clause|list-player|raise-clause|shield> --jugador ID --importe N
          [--anuncio ID] [--puja-anterior ID] [--vendedor ID] [--ficha ID]
          [--clausula-anterior N] [--liga ID] --confirmar
 

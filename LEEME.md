@@ -27,7 +27,7 @@ Cambiar `SESSION_SECRET` invalida las sesiones existentes. Cerrar sesión borra 
 ## Funciones incluidas
 
 - **Resumen** avisa al entrar en una liga con recompensa diaria disponible y permite reclamarla desde la propia app. Se muestra el total pendiente (+100.000 € o +200.000 € según haya una o dos recompensas) y se cobran todas las disponibles, comprobando el estado y el saldo antes y después. En móvil también puedes abrir la app oficial desde el aviso.
-- **Mi plantilla** permite cambiar entre forma, valor, jornadas, próximo rival, nacionalidad, pie dominante, goles, tarjetas, minutos, balón parado, jerarquía y situación de mercado. El escudo identifica el blindaje activo y el botón de blindar lleva al flujo de anuncios de LALIGA Fantasy.
+- **Mi plantilla** permite cambiar entre forma, valor, jornadas, próximo rival, nacionalidad, pie dominante, goles, tarjetas, minutos, balón parado, jerarquía y situación de mercado. El escudo identifica el blindaje activo y el botón de blindar activa el blindaje desde la propia web, con confirmación previa: gratis, dos por jornada, 24 horas (48 en ligas Premium) y solo para jugadores con la cláusula activa. También se puede blindar por comandos con `accion shield`.
 - **Mercado de mi liga** permite pujar por los jugadores libres y hacer ofertas por los de otros equipos. Las operaciones pasan por una confirmación de importe.
 - **Rivales** abre el perfil del mánager en un cuadro central con clasificación, puntos, valor y plantilla. Las cláusulas muestran su precio y protección. Antes de pagar una cláusula, el servidor comprueba el propietario, el importe y el saldo.
 - **Asistente** reúne seis acciones por botones. Puedes preparar el once, buscar fichajes en el mercado y las cláusulas, calcular ventas, revisar riesgos y sus recambios, comprobar blindajes y comparar jugadores.
@@ -55,7 +55,7 @@ node scripts/laguia.mjs recompensa      # estado de la recompensa diaria
 
 `todo` reúne sesión, ligas, clasificación, plantilla, saldo, once, mercado, actividad, recompensa, jornada, calendario, catálogo de jugadores, equipos, probabilidades de titularidad y variación diaria de valor, sin recortar campos: cláusulas, blindajes, bloqueos y expiraciones van dentro del JSON.
 
-Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause`) exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
+Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause|shield`) exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
 
 ## Fuentes y límites de validación
 

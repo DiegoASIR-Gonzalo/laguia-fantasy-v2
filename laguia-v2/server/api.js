@@ -278,7 +278,8 @@ async function ownPlayerAction(input, member, session, fetcher) {
   if (!validId(slotId)) throw fail(400, 'No se ha identificado al jugador de tu plantilla.');
   const leaguePath = competition + '/league/' + id;
   const selling = action === 'list-player';
-  const contextPath = selling ? leaguePath + '/market' : competition + '/teams/' + teamId + '/money';
+  const shielding = action === 'shield';
+  const contextPath = selling ? leaguePath + '/market' : shielding ? competition + '/leagues/' + id + '/teams/' + teamId : competition + '/teams/' + teamId + '/money';
   const [roster, context] = await Promise.all([
     gameRead(competition + '/leagues/' + id + '/teams/' + teamId, session, fetcher),
     gameRead(contextPath, session, fetcher),
@@ -286,6 +287,22 @@ async function ownPlayerAction(input, member, session, fetcher) {
   const player = rosterEntry(roster, playerId, slotId);
   if (!player) throw fail(409, 'El jugador ya no está en tu plantilla. Actualiza la liga.');
   const slot = playerSlot(player);
+  if (shielding) {
+    if ([true, 'true', 1, '1'].includes(slot.isShielded) || Date.parse(slot.shieldedEndDate) > Date.now()) {
+      throw fail(409, 'El jugador ya está blindado.');
+    }
+    const clause = numeric(slot.buyoutClause ?? slot.releaseClause ?? slot.clauseValue);
+    if (!positiveAmount(clause)) throw fail(409, 'Solo se puede blindar a un jugador con la cláusula activa.');
+    if (Date.parse(slot.buyoutClauseLockedEndTime) > Date.now()) {
+      throw fail(409, 'La cláusula todavía está bloqueada; no hace falta blindaje.');
+    }
+    // Mismo flujo que la app oficial tras el anuncio: PUT con la ficha.
+    return {
+      path: leaguePath + '/shield/player',
+      method: 'PUT',
+      body: {playerId: slotId, rewardedAdType: 'Blindaje', rewardedAd: 1},
+    };
+  }
   if (selling) {
     const minimum = numeric(masterOf(player).marketValue ?? player.marketValue);
     if (!positiveAmount(minimum)) throw fail(502, 'No se ha podido comprobar el valor de mercado.');
@@ -318,8 +335,9 @@ async function ownPlayerAction(input, member, session, fetcher) {
 async function submitLeagueAction(input, session, fetcher) {
   const {action, leagueId, playerId, amount} = input ?? {};
   const reward = action === 'reward';
-  if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause'].includes(action) || !validId(leagueId) ||
-      (!reward && (!validId(playerId) || !positiveAmount(amount)))) {
+  if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause', 'shield'].includes(action) || !validId(leagueId) ||
+      (!reward && action !== 'shield' && (!validId(playerId) || !positiveAmount(amount))) ||
+      (action === 'shield' && !validId(playerId))) {
     throw fail(400, 'Operación, jugador o importe no válido.');
   }
   const member = await leagueMember(leagueId, session, fetcher);
@@ -332,7 +350,7 @@ async function submitLeagueAction(input, session, fetcher) {
     }
     let operation;
     if (action === 'clause') operation = await clauseAction(input, member, session, fetcher);
-    else if (action === 'list-player' || action === 'raise-clause') operation = await ownPlayerAction(input, member, session, fetcher);
+    else if (action === 'list-player' || action === 'raise-clause' || action === 'shield') operation = await ownPlayerAction(input, member, session, fetcher);
     else operation = await marketAction(input, member, session, fetcher);
     const {path, method, body} = operation;
     const response = await official(path, session, fetcher, {method, body})

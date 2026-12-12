@@ -1656,11 +1656,32 @@ function openShield(p) {
  if (S.demo || !ownPlayer(p) || isShielded(p)) return;
  const playerName = e(p.name);
  overlay(`<div class="modal-top"><h2>Blindar a ${playerName}</h2><button class="icon-btn" data-action="close-overlay" aria-label="Cerrar">${icon('close')}</button></div>
-  <p>Abre tu liga en LALIGA Fantasy, selecciona a ${playerName} en tu plantilla y activa el blindaje tras ver el anuncio.</p>
+  <p>El blindaje protege a ${playerName} frente a clausulazos durante 24 horas (48 en ligas Premium). Tienes dos blindajes por jornada y solo valen para jugadores con la cláusula activa. Es gratis y no toca tu saldo.</p>
+  <div id="shield-error" role="alert"></div>
   <div class="trade-actions">
-   <button class="btn" data-action="sync-official">Actualizar mi plantilla</button>
-   <a class="btn primary reward-link" href="${e(officialApp)}" target="_blank" rel="noopener noreferrer" data-official-sync>Abrir LALIGA Fantasy ${icon('external')}</a>
+   <button class="btn" data-action="close-overlay">Cancelar</button>
+   <button class="btn primary" data-confirm-shield="${e(p.id)}">${icon('shield')} Confirmar blindaje</button>
   </div>`, true, 'Blindar a ' + p.name);
+}
+
+async function confirmShield(button) {
+ const p = rosterPlayer(button.dataset.confirmShield, S.teamId);
+ if (!p || S.demo) return;
+ button.disabled = true;
+ button.textContent = 'Blindando…';
+ try {
+  await api('/api/league', {method: 'POST', body: JSON.stringify({
+   action: 'shield', leagueId: S.league.id, playerId: p.id, slotId: p.privateId,
+  })});
+  closeOverlay();
+  toast(p.name + ' blindado. Nadie podrá clausularlo mientras dure el blindaje.');
+  await refreshAll();
+ } catch (error) {
+  const box = $('#shield-error');
+  if (box) box.innerHTML = `<div class="error-inline" style="margin:12px 0">${e(error.message)}</div>`;
+  button.disabled = false;
+  button.innerHTML = icon('shield') + ' Confirmar blindaje';
+ }
 }
 
 const canTrade = () => !S.demo && S.auth.authenticated && S.screen === 'app' && !!S.teamId;
@@ -3866,6 +3887,7 @@ document.addEventListener('click',async event=>{
  if(button.dataset.tradeListing){openTrade({listingId:button.dataset.tradeListing});return}
  if(button.dataset.tradeClause){openTrade({slotId:button.dataset.tradeClause,sellerId:button.dataset.owner});return}
  if(button.dataset.shieldPlayer){const player=rosterPlayer(button.dataset.shieldPlayer,S.teamId);if(player)openShield(player);return}
+ if(button.dataset.confirmShield){await confirmShield(button);return}
  const action=button.dataset.action;if(!action)return;switch(action){
  case 'smart-signing': openSmartSigning(); break;
  case 'close-reward':clearTimeout(toastTimer);$('#toast-root').replaceChildren();break;
