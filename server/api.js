@@ -386,7 +386,7 @@ async function leagueEndpoint(request, url, session, fetcher, headers) {
 }
 
 export async function handleApi(request,env,fetcher=fetch){const url=new URL(request.url);const headers=new Headers({'cache-control':'no-store','content-type':'application/json; charset=utf-8','x-content-type-options':'nosniff'});try{
- const origin=request.headers.get('origin');const assistantRoute=url.pathname.startsWith('/api/assistant/')&&url.pathname!=='/api/assistant/pair';if(!['GET','HEAD'].includes(request.method)&&!assistantRoute&&origin!==url.origin)return json({error:'La solicitud debe proceder de esta página.'},403);
+ const origin=request.headers.get('origin');const assistantRoute=url.pathname.startsWith('/api/assistant/')&&url.pathname!=='/api/assistant/pair'&&url.pathname!=='/api/assistant/relay';if(!['GET','HEAD'].includes(request.method)&&!assistantRoute&&origin!==url.origin)return json({error:'La solicitud debe proceder de esta página.'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204});
  if(url.pathname==='/api/health')return json({ok:true,version:'2.0.0',authConfigured:!!env.SESSION_SECRET});
  if(url.pathname==='/api/auth/start'){
@@ -420,6 +420,17 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
   if(!session)return json({error:'Conecta tu cuenta para vincular el asistente.'},401);
   const code=await seal({kind:'assistant-pair',session,until:Math.min(session.until,Date.now()+300000)},env);
   return json({code,expiresInSeconds:300,sessionExpiresAt:new Date(session.until).toISOString()},200,headers);
+ }
+ if(url.pathname==='/api/assistant/relay'){
+  if(request.method!=='POST')return json({error:'Método no admitido.'},405);
+  const session=await sessionFrom(request,env,fetcher,headers);
+  if(!session)return json({error:'Conecta tu cuenta para vincular el asistente.'},401);
+  const body=await request.json().catch(()=>null);
+  const topic=String(body?.topic||'');const payload=String(body?.payload||'');
+  if(!/^laguia-[A-Za-z0-9_-]{16,64}$/.test(topic)||!payload||payload.length>12000)return json({error:'Solicitud de vinculación no válida.'},400);
+  const sent=await fetcher('https://ntfy.sh/'+topic,{method:'POST',headers:{'content-type':'text/plain'},body:payload});
+  if(!sent.ok)return json({error:'No se pudo entregar la vinculación. Inténtalo de nuevo.'},502);
+  return json({ok:true},200,headers);
  }
  if(url.pathname==='/api/assistant/exchange'){
   if(request.method!=='POST')return json({error:'Método no admitido.'},405);
