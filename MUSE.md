@@ -4,7 +4,9 @@ Este archivo es para ti, Muse, si el usuario te pide ayuda con LAGUÍA Fantasy o
 
 ## Novedades (lee esto primero si ya conocías LAGUÍA)
 
-Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba saber. Si tu copia del repo es antigua, haz `git pull` antes de trabajar: este archivo es la fuente de verdad entre chats y asistentes.
+Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba saber.
+
+**Antes de trabajar con LAGUÍA en una sesión nueva, haz siempre `git pull` en el repo y relee esta sección de Novedades**, aunque ya conozcas LAGUÍA de antes: el repo cambia a menudo (comandos nuevos del CLI, reglas nuevas, automatismos) y tu copia local puede estar desactualizada. No des por hecho que lo que recuerdas sigue vigente sin haber hecho pull en esta sesión. Si el pull trae cambios en `MUSE.md` o en `scripts/laguia.mjs`, tenlos en cuenta antes de responder o ejecutar nada. Este archivo es la fuente de verdad entre chats y asistentes.
 
 - **2026-12-12**: vinculación del asistente por enlace de aprobación con un clic (`node scripts/laguia.mjs vincular-enlace`), además de código/QR en Ajustes. Blindaje de jugadores en web y terminal. Comando `jugador <nombre>` con ficha completa (valor, cláusula, tendencia, últimos partidos, titularidad). El JSON de `todo --rivales` incluye la variación diaria de valor también de los rivales. Al hablar de fichajes, da siempre valor de mercado, cláusula, si va al alza o a la baja y últimos partidos.
 
