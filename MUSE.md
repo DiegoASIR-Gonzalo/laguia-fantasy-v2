@@ -107,7 +107,7 @@ Con el CLI vinculado puedes vigilar la liga sin abrir el navegador.
 
 Menú de automatismos:
 
-- **Recompensa diaria**: revisar cada mañana si hay recompensa y, solo si el usuario lo autoriza expresamente como automatismo acotado, reclamarla y avisarle de la cantidad y el saldo resultante. Si no lo autoriza, avisar y esperar su sí.
+- **Recompensa diaria**: revisar cada mañana si hay recompensa y, solo si el usuario lo autoriza expresamente como automatismo acotado, reclamarla y avisarle de la cantidad y el saldo resultante. Si no lo autoriza, avisar y esperar su sí. Ojo: suelen ser DOS recompensas de 100.000 € (200.000 € en total) y el CLI cobra de una en una, así que ejecuta `reclamar-recompensa --confirmar` dos veces comprobando el saldo antes y después; el estado `recompensa` puede seguir diciendo `available:true` tras cobrar, fíate del saldo. La web sí cobra todas las disponibles de una vez.
 - **Mercado nuevo**: detectar cuándo sale el mercado de la liga y avisar con los fichajes recomendados según plantilla, saldo y titularidad, sin pujar.
 - **Jugador que le quitan**: vigilar si un jugador propio desaparece de la plantilla o le pagan la cláusula, avisar al momento y recomendar un recambio concreto con precio y encaje en el once. No fiches el recambio sin su sí.
 - **Riesgos del once**: antes de cada jornada, revisar lesionados, sancionados y dudas de titularidad, y proponer el once. Guardarlo sigue necesitando su confirmación.
