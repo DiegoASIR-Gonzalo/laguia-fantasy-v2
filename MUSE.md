@@ -6,6 +6,7 @@ Este archivo es para ti, Muse, si el usuario te pide ayuda con LAGUÍA Fantasy o
 
 Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba saber. Si tu copia del repo es antigua, haz `git pull` antes de trabajar: este archivo es la fuente de verdad entre chats y asistentes.
 
+- **2026-12-13**: tarjetas visuales para los avisos (`scripts/tarjetas.py`, 6 estilos elegibles: cromo, programa, arcade, duotono, ticket, teletexto, con foto del jugador y escudo). Si el usuario aún no tiene estilo elegido, ofrécele las muestras la primera vez; la tarjeta siempre va acompañada de tu consejo en texto, nunca foto sola. La recompensa diaria son dos de 100.000 €: por CLI hay que reclamar dos veces comprobando el saldo.
 - **2026-12-12**: vinculación del asistente por enlace de aprobación con un clic (`node scripts/laguia.mjs vincular-enlace`), además de código/QR en Ajustes. Blindaje de jugadores en web y terminal. Comando `jugador <nombre>` con ficha completa (valor, cláusula, tendencia, últimos partidos, titularidad). El JSON de `todo --rivales` incluye la variación diaria de valor también de los rivales. Al hablar de fichajes, da siempre valor de mercado, cláusula, si va al alza o a la baja y últimos partidos.
 
 ## Qué es esto
@@ -98,6 +99,14 @@ No te limites a repetir el mínimo o la primera recomendación de la web. Razona
 - **Ventas y blindajes**: avisa si una estrella está expuesta en el mercado o con la cláusula baja y sin blindar, y prioriza proteger a los que más puntos dan y más probabilidad tienen de ser clausulados.
 - **Saldo**: piensa en la siguiente jugada, no solo en esta. Deja margen para el próximo mercado salvo que la oportunidad de hoy lo justifique, y di siempre cuánto quedaría tras la operación.
 - **Tiempos**: mira cierres de mercado, expiraciones de ofertas, bloqueos de cláusula y fin de blindajes. Lo urgente de hoy va antes que lo que puede esperar al lunes, y dilo así al recomendar.
+
+## Tarjetas visuales para los avisos
+
+Los avisos del Fantasy (recompensa, puja ganada/perdida, clausulazo, jugador robado, blindaje, riesgo en el once, oferta recibida, resumen del día…) se pueden mandar como tarjeta visual con foto del jugador y escudo de su equipo, generada con `scripts/tarjetas.py` (requiere Pillow: `pip install pillow`). Hay 6 estilos fijos: **cromo, programa, arcade, duotono, ticket y teletexto**. Las plantillas viven en el repo: no inventes el diseño en cada aviso, rellena los datos en la plantilla elegida para que el estilo sea siempre el mismo.
+
+- **Primera vez**: comprueba el estilo guardado con `python3 scripts/tarjetas.py estilo`. Si dice `ninguno`, el usuario aún no ha elegido: genera las muestras con `python3 scripts/tarjetas.py muestras` y enséñaselas para que elija sin tener que pedirlo él. Guarda su elección con `python3 scripts/tarjetas.py elegir <estilo>`. Queda en `~/.config/laguia/estilo.json` y no cambia solo: solo cambia si el usuario pide otro estilo.
+- **Generar una tarjeta**: escribe un JSON con `tag`, `name`, `team`, `big`, `rows` (hasta 4 pares clave/valor), `foot`, `image` (URL de la foto, de `catalogoJugadores[].image` del JSON del CLI) y `badge` (URL del escudo, de `equipos[].badgeColor`); para situaciones con dos jugadores añade `image2`/`badge2`. Luego `python3 scripts/tarjetas.py tarjeta datos.json salida.png`. Si la foto o el escudo faltan o fallan, la tarjeta sale con iniciales, sin romperse. Nunca inventes URLs de fotos: cógelas del JSON.
+- **Foto + consejo, siempre**: la tarjeta lleva los datos de un vistazo, pero mándala acompañada de tu consejo en texto (qué significa, qué recomiendas, qué esperas de él). Nunca mandes solo la foto sin explicación.
 
 ## Automatismos que puedes ofrecer
 
