@@ -1,0 +1,50 @@
+# Historial de versiones de LAGUÍA
+
+La versión actual está en el archivo `VERSION` (una línea, legible por máquina).
+Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
+función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
+aquí y en Novedades de `MUSE.md`.
+
+## v2.7.0 — 2026-12-14
+- Letra Monocraft en los estilos retro de tarjeta (teletexto, arcade, programa).
+- Saldo antes y saldo después en todas las tarjetas, sea cual sea el tema.
+- Historial de versiones (`VERSION` + este archivo) y aviso con tarjeta
+  «LAGUÍA actualizada de vX a vY» cuando un automatismo hace pull y hay novedad.
+
+## v2.6.0 — 2026-12-13
+- Tarjetas visuales para los avisos del Fantasy con 6 estilos elegibles
+  (cromo, programa, arcade, duotono, ticket, teletexto).
+- Muestras para elegir la primera vez y elección guardada que no cambia sola.
+- Foto del jugador y escudo en la tarjeta, siempre acompañada de consejo en texto.
+
+## v2.5.1 — 2026-12-13
+- Aclaración: la recompensa diaria son dos de 100.000 € (200.000 € en total);
+  por terminal se reclama dos veces y se comprueba por el saldo.
+
+## v2.5.0 — 2026-12-12
+- Comando `jugador <nombre>` con ficha completa: valor, cláusula, tendencia,
+  últimos partidos y titularidad. Variación de valor también de los rivales.
+- Menú de automatismos: al vincular, Muse pregunta cuáles quiere el usuario
+  y no activa ninguno que no elija.
+
+## v2.4.0 — 2026-12-12
+- Vinculación del asistente por enlace de aprobación con un clic, además de
+  código manual y QR por partes a pantalla completa.
+- Código de vinculación a pantalla completa de verdad, entero y sin scroll.
+
+## v2.3.0 — 2026-12-12
+- Asistente por comandos (`scripts/laguia.mjs`) con código de vinculación y
+  JSON completo: cláusulas, blindajes, mercado, probabilidades, todo.
+- Blindaje de jugadores desde la web y desde la terminal.
+
+## v2.2.0 — 2026-12-12
+- El acceso se puede completar en otro navegador: el estado viaja sellado,
+  así el authredirect capturado en un navegador vale en otro.
+- `MUSE.md`: guía de LAGUÍA para el Muse de cualquier usuario.
+
+## v2.1.0 — 2026-12-03
+- Fichaje inteligente en el mercado de la liga, con impacto y coste claros.
+
+## v2.0.0 — 2026-11-16
+- LAGUÍA V2.0: web para jugar a LALIGA Fantasy desde el navegador, con
+  plantilla, mercado, rivales, calendario, asistente y recompensa diaria.
