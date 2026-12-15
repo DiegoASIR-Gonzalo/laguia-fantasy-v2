@@ -98,7 +98,7 @@ async function pickLeague(wanted) {
 async function todo(wanted, {rivales = false} = {}) {
   const {raw: leaguesRaw, league, leagueId, teamId} = await pickLeague(wanted);
   const base = '/v1/competition/1';
-  const [session, standing, roster, moneyRaw, lineup, market, activity, reward, week, calendar, catalogue, teamsMaster, titularidad] =
+  const [session, standing, roster, moneyRaw, lineup, market, activity, reward, week, calendar, catalogue, teamsMaster, titularidad, marketHistory, leagueTeams] =
     await Promise.all([
       request('/api/assistant/session'),
       dataPath(`${base}/leagues/${leagueId}/standing`),
@@ -113,7 +113,24 @@ async function todo(wanted, {rivales = false} = {}) {
       dataPath(`${base}/players`),
       dataPath('/v3/teams-master'),
       request('/api/ff', {auth: false}).catch(e => ({error: e.message})),
+      dataPath(`${base}/league/${leagueId}/market/history`).catch(e => ({error: e.message})),
+      dataPath(`${base}/leagues/${leagueId}/teams`).catch(e => ({error: e.message})),
     ]);
+  // Detalle de ofertas recibidas: el mercado solo trae numberOfOffers, así
+  // que se pide el detalle solo de tus anuncios con ofertas (pocas peticiones).
+  const ofertasRecibidas = {};
+  for (const row of list(market)) {
+    const seller = String(row.sellerTeam?.id ?? row.sellerTeamId ?? '');
+    const offers = Number(row.numberOfOffers ?? 0);
+    const slot = String(row.playerTeam?.playerTeamId ?? row.playerTeamId ?? row.playerTeam?.id ?? '');
+    if (seller === teamId && offers > 0 && slot) {
+      ofertasRecibidas[playerId(row)] = {
+        anuncioId: row.id, ficha: slot, numeroOfertas: offers,
+        ofertas: await dataPath(`${base}/league/${leagueId}/playerTeam/${slot}/offer`)
+          .catch(e => ({error: e.message})),
+      };
+    }
+  }
   let plantillasRivales;
   if (rivales) {
     plantillasRivales = {};
@@ -150,6 +167,9 @@ async function todo(wanted, {rivales = false} = {}) {
     equipos: teamsMaster,
     probabilidadesTitularidad: titularidad,
     variacionDiariaValor: dailyChanges,
+    ofertasRecibidas,
+    historialMercado: marketHistory,
+    equiposLiga: leagueTeams,
   };
   if (plantillasRivales) out.plantillasRivales = plantillasRivales;
   return out;
@@ -172,6 +192,7 @@ const ACTIONS = {
   'reject-offer': 'rechazar la oferta recibida',
   'cancel-offer': 'cancelar tu oferta',
   'cancel-bid': 'cancelar tu puja',
+  'direct-offer': 'hacer una oferta directa por un jugador rival no anunciado',
 };
 
 const b64urlToBytes = s => Uint8Array.from(Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
@@ -282,6 +303,36 @@ async function fichaJugador(wanted) {
   print(fichas.length === 1 ? fichas[0] : fichas, human);
 }
 
+
+// Ofertas recibidas con detalle (importe e ID): el mercado solo expone
+// numberOfOffers; el detalle va por playerTeam/{ficha}/offer.
+async function ofertasRecibidas(wantedLeague, wantedPlayer) {
+  const {leagueId, teamId} = await pickLeague(wantedLeague);
+  const market = await dataPath(`/v1/competition/1/league/${leagueId}/market`);
+  const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const mine = list(market).filter(row =>
+    String(row.sellerTeam?.id ?? row.sellerTeamId ?? '') === teamId &&
+    (!wantedPlayer || playerId(row) === String(wantedPlayer) || norm(playerName(row)).includes(norm(wantedPlayer))));
+  const out = [];
+  for (const row of mine) {
+    const slot = String(row.playerTeam?.playerTeamId ?? row.playerTeamId ?? row.playerTeam?.id ?? '');
+    const offers = Number(row.numberOfOffers ?? 0);
+    out.push({
+      jugador: playerName(row), jugadorId: playerId(row), anuncioId: row.id, ficha: slot,
+      precioVenta: row.salePrice ?? null, numeroOfertas: offers, expira: row.expirationDate ?? null,
+      ofertas: offers > 0 && slot
+        ? await dataPath(`/v1/competition/1/league/${leagueId}/playerTeam/${slot}/offer`).catch(e => ({error: e.message}))
+        : [],
+    });
+  }
+  const human = out.length ? out.map(o => {
+    const detail = list(o.ofertas).map(of =>
+      `  oferta ${of.id ?? of.offer?.id ?? '?'}: ${money(of.money ?? of.amount ?? of.offerMoney ?? of.offer?.money)}${of.team?.manager?.managerName || of.managerName ? ' de ' + (of.team?.manager?.managerName || of.managerName) : ''}${of.status ? ' · ' + of.status : ''}`).join('\n');
+    return `${o.jugador} · precio ${money(o.precioVenta)} · ${o.numeroOfertas} oferta(s) · anuncio ${o.anuncioId}${detail ? '\n' + detail : ''}`;
+  }).join('\n') : 'No tienes jugadores en el mercado.';
+  print(out, human);
+}
+
 async function main() {
   switch (command) {
     case 'vincular': {
@@ -345,18 +396,85 @@ async function main() {
     }
     case 'clasificacion': {
       const {leagueId} = await pickLeague(positional[1]);
-      const standing = await dataPath(`/v1/competition/1/leagues/${leagueId}/standing`);
+      const standing = await dataPath(`/v1/competition/1/leagues/${leagueId}/standing${flags.jornada ? '/' + flags.jornada : ''}`);
       print(standing, list(standing).map((r, i) => `${r.position ?? i + 1}. ${r.team?.name ?? r.name ?? r.managerName ?? r.teamId ?? r.id} · ${r.points ?? r.totalPoints ?? '?'} pts`).join('\n'));
       break;
     }
     case 'once': {
       const {teamId} = await pickLeague(positional[1]);
-      print(await dataPath(`/v1/competition/1/teams/${teamId}/lineup`));
+      const equipo = flags.equipo ? String(flags.equipo) : teamId;
+      print(await dataPath(`/v1/competition/1/teams/${equipo}/lineup${flags.jornada ? '/week/' + flags.jornada : ''}`));
       break;
     }
     case 'recompensa': {
       const {leagueId} = await pickLeague(positional[1]);
       print(await request('/api/assistant/league?id=' + encodeURIComponent(leagueId)));
+      break;
+    }
+    case 'ofertas':
+      await ofertasRecibidas(flags.liga, positional.slice(1).join(' ') || null);
+      break;
+    case 'historial-mercado': {
+      const {leagueId} = await pickLeague(positional[1]);
+      print(await dataPath(`/v1/competition/1/league/${leagueId}/market/history`));
+      break;
+    }
+    case 'actividad': {
+      const {leagueId} = await pickLeague(flags.liga);
+      const page = /^\d{1,3}$/.test(String(positional[1] ?? '0')) ? positional[1] : '0';
+      print(await dataPath(`/v1/competition/1/leagues/${leagueId}/activity/${page}`));
+      break;
+    }
+    case 'equipos-liga': {
+      const {leagueId} = await pickLeague(positional[1]);
+      print(await dataPath(`/v1/competition/1/leagues/${leagueId}/teams`));
+      break;
+    }
+    case 'calendario': {
+      const week = flags.jornada ? '?weekNumber=' + encodeURIComponent(flags.jornada) : '';
+      print(await request('/api/assistant/data?path=' + encodeURIComponent('/v1/competition/1/calendar') + week));
+      break;
+    }
+    case 'valor-historico': {
+      const id = positional[1];
+      if (!id || !/^[\w-]+$/.test(id)) throw new Error('Uso: node scripts/laguia.mjs valor-historico <id de jugador>');
+      print(await dataPath(`/v1/competition/1/player/${id}/market-value`));
+      break;
+    }
+    case 'detalle-jugador': {
+      const id = positional[1];
+      if (!id || !/^[\w-]+$/.test(id)) throw new Error('Uso: node scripts/laguia.mjs detalle-jugador <id de jugador>');
+      const {leagueId} = await pickLeague(flags.liga);
+      print(await dataPath(`/v1/competition/1/player/${id}/league/${leagueId}`));
+      break;
+    }
+    case 'blindaje': {
+      const slot = positional[1] || flags.ficha;
+      if (!slot) throw new Error('Uso: node scripts/laguia.mjs blindaje <ficha de tu jugador>');
+      const {leagueId} = await pickLeague(flags.liga);
+      print(await dataPath(`/v1/competition/1/league/${leagueId}/player-team/${slot}/check-shield`));
+      break;
+    }
+    case 'usuario':
+      print(await dataPath('/v4/user/me'));
+      break;
+    case 'guardar-once': {
+      const {leagueId, teamId} = await pickLeague(flags.liga);
+      const formation = String(flags.formacion || '').split('-').map(Number);
+      const ids = String(flags.jugadores || '').split(',').map(x => x.trim()).filter(Boolean);
+      if (formation.length !== 3 || formation.some(n => !Number.isInteger(n)) || ids.length !== 11) {
+        throw new Error('Uso: guardar-once --formacion 5-3-2 --jugadores fichaPOR,fichaDEF...,fichaMED...,fichaDEL... (11 fichas en ese orden) --confirmar');
+      }
+      const [d, m] = formation;
+      const body = {
+        goalkeeper: ids[0],
+        defender: ids.slice(1, 1 + d),
+        midfield: ids.slice(1 + d, 1 + d + m),
+        striker: ids.slice(1 + d + m),
+        tactical_formation: formation,
+      };
+      if (!flags.confirmar) throw new Error(`No se ha guardado nada. Esto guardaría el once ${formation.join('-')} con fichas ${ids.join(',')}. Repite con --confirmar solo si el usuario lo ha pedido expresamente.`);
+      print(await request('/api/assistant/data?path=' + encodeURIComponent(`/v1/competition/1/teams/${teamId}/lineup`) + '&leagueId=' + encodeURIComponent(leagueId), {method: 'PUT', body}));
       break;
     }
     case 'reclamar-recompensa': {
@@ -388,6 +506,7 @@ async function main() {
         'reject-offer': ['anuncio', 'oferta'],
         'cancel-offer': ['anuncio', 'oferta'],
         'cancel-bid': ['anuncio', 'puja'],
+        'direct-offer': ['jugador', 'ficha', 'vendedor', 'importe'],
       }[action];
       if (required) {
         const missing = required.filter(k => !flags[k]);
@@ -412,6 +531,18 @@ async function main() {
   clasificacion [liga]           Clasificación
   once [liga]                    Once guardado
   recompensa [liga]              Estado de la recompensa diaria
+  ofertas [jugador]              Ofertas recibidas con importe e ID de cada una
+  historial-mercado [liga]       Historial de operaciones del mercado
+  actividad [pagina]             Actividad de la liga (página 0, 1, 2…)
+  equipos-liga [liga]            Todos los equipos de la liga
+  calendario [--jornada N]       Partidos de la jornada
+  clasificacion [liga] [--jornada N]
+  once [liga] [--jornada N] [--equipo ID]
+  valor-historico <jugadorId>    Histórico de valor de mercado
+  detalle-jugador <jugadorId>    Detalle del jugador en tu liga
+  blindaje <ficha>               Estado de blindaje de tu jugador
+  usuario                        Tu usuario de LALIGA
+  guardar-once --formacion 5-3-2 --jugadores id,id,… --confirmar
   reclamar-recompensa [liga] --confirmar
   accion <bid|offer|clause|list-player|raise-clause|shield> --jugador ID --importe N
          [--anuncio ID] [--puja-anterior ID] [--vendedor ID] [--ficha ID]
@@ -420,6 +551,7 @@ async function main() {
   accion accept-offer --anuncio ID --oferta ID --importe N --confirmar
   accion reject-offer|cancel-offer --anuncio ID --oferta ID --confirmar
   accion cancel-bid --anuncio ID --puja ID --confirmar
+  accion direct-offer --jugador ID --ficha ID --vendedor ID --importe N --confirmar
 
 Añade --json a cualquier comando de lectura para la salida completa en crudo.
 Las acciones que cambian tu liga exigen --confirmar y el sí expreso del usuario.`);

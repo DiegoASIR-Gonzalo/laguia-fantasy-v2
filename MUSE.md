@@ -10,6 +10,7 @@ Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba s
 
 **Versiones y actualizaciones en segundo plano:** la versión actual está en el archivo `VERSION` y el historial en `VERSIONES.md`. Al hacer `git pull`, compara `VERSION` con la que conocías antes del pull. Los automatismos (recompensa, mercado, clausulazos, once...) aprovechan para hacer el pull del día antes de mirar la liga, si aún no se ha hecho hoy; si la versión ha subido, avisa al usuario aunque no haya ningún jugador ni nada que recomendar ese día: mándale una tarjeta visual en su estilo guardado diciendo «LAGUÍA actualizada de vX a vY», con un resumen de una línea de lo nuevo según `VERSIONES.md`, acompañada de tu texto como siempre, con saldo antes y después (sin operación, ambos el saldo actual). Si la versión no ha cambiado, no digas nada de esto. Y si eres tú quien toca el repo: cada cambio que otro Muse deba saber sube la versión (menor si es función nueva, parche si es arreglo), actualiza `VERSION` y añade entrada en `VERSIONES.md` y en Novedades.
 
+- **2026-12-15 (v2.9.0)**: auditoría completa de endpoints. El detalle de ofertas recibidas ya sale por CLI: `ofertas [jugador]` da importe e ID de cada oferta (el mercado solo trae `numberOfOffers`; el detalle va por `playerTeam/{ficha}/offer`) y `todo --json` lo incluye en `ofertasRecibidas`, junto a `historialMercado` y `equiposLiga`. Lecturas nuevas: `historial-mercado`, `actividad [pagina]`, `equipos-liga`, `calendario/clasificacion/once --jornada N`, `valor-historico <id>`, `detalle-jugador <id>`, `blindaje <ficha>`, `usuario`. Acciones nuevas con `--confirmar`: `accion direct-offer` (oferta por rival no anunciado) y `guardar-once`.
 - **2026-12-15 (v2.8.0)**: acciones que faltaban: retirar jugador del mercado, aceptar/rechazar ofertas recibidas y cancelar tu oferta/puja, en servidor y CLI (`accion unlist-player|accept-offer|reject-offer|cancel-offer|cancel-bid`, con `--anuncio` y `--oferta`/`--puja`); en la web, «Retirar del mercado» en el jugador propio anunciado.
 - **2026-12-14 (v2.7.0)**: historial de versiones (`VERSION` + `VERSIONES.md`); al hacer pull compara la versión y, si subió, avisa con tarjeta «de vX a vY». Monocraft en estilos retro y saldo antes/después en todas las tarjetas.
 - **2026-12-14**: las tarjetas llevan SIEMPRE saldo antes y saldo después (`saldoAntes`/`saldoDespues` en el JSON), sea cual sea el tema; si no hay operación, ambos son el saldo actual. Los estilos retro (teletexto, arcade, programa) usan la fuente Monocraft tipo Minecraft (OFL, incluida en `scripts/fonts/`). Fecha del teletexto dinámica.
@@ -88,6 +89,8 @@ Comandos de lectura (seguros, no cambian nada):
 
 - `node scripts/laguia.mjs todo [--rivales]` — **toda** la información de la liga en JSON crudo y completo: sesión, ligas, clasificación, plantilla propia (y rivales con `--rivales`), saldo, once guardado, mercado con precios, pujas, ofertas y tiempos de expiración, actividad, recompensa diaria, jornada, calendario, catálogo completo de jugadores, equipos, probabilidades de titularidad de FútbolFantasy y variación diaria de valor. Precios de cláusula, blindajes y sus fechas, bloqueos de cláusula y estados van dentro de los datos de plantilla y mercado: no resumas perdiendo campos, trabaja sobre el JSON completo.
 - `resumen`, `plantilla`, `mercado`, `clasificacion`, `once`, `recompensa`, `ligas`, `sesion` — lecturas parciales; añade `--json` para la salida cruda completa de cada una.
+- `ofertas [jugador]` — ofertas recibidas por tus jugadores en el mercado, con importe e ID de cada oferta (para aceptar/rechazar con `accion accept-offer|reject-offer`). `todo --json` ya las trae en `ofertasRecibidas`, además de `historialMercado` y `equiposLiga`.
+- `historial-mercado`, `actividad [pagina]`, `equipos-liga`, `calendario [--jornada N]`, `clasificacion [--jornada N]`, `once [--jornada N] [--equipo ID]`, `valor-historico <jugadorId>`, `detalle-jugador <jugadorId>`, `blindaje <ficha>`, `usuario` — resto de lecturas de la API de LALIGA.
 
 Comandos que cambian la cuenta (solo con el sí expreso del usuario para esa acción concreta, como dice la regla de oro):
 
@@ -99,7 +102,9 @@ Comandos que cambian la cuenta (solo con el sí expreso del usuario para esa acc
 - `node scripts/laguia.mjs accion reject-offer --anuncio ID --oferta ID --confirmar` — rechazar una oferta recibida.
 - `node scripts/laguia.mjs accion cancel-offer --anuncio ID --oferta ID --confirmar` — cancelar una oferta tuya pendiente.
 - `node scripts/laguia.mjs accion cancel-bid --anuncio ID --puja ID --confirmar` — cancelar una puja tuya.
-  Los IDs de anuncio/oferta/puja salen del JSON de `todo`/`mercado`; aceptar una oferta es vender, así que el sí expreso debe nombrar jugador e importe.
+  Los IDs de anuncio/oferta/puja salen del JSON de `todo`/`mercado`/`ofertas`; aceptar una oferta es vender, así que el sí expreso debe nombrar jugador e importe.
+- `node scripts/laguia.mjs accion direct-offer --jugador ID --ficha ID --vendedor ID --importe N --confirmar` — oferta directa por un jugador rival que no está anunciado en el mercado.
+- `node scripts/laguia.mjs guardar-once --formacion 5-3-2 --jugadores fichaPOR,fichaDEF…,fichaMED…,fichaDEL… --confirmar` — guardar el once (11 fichas en orden portero, defensas, medios, delanteros).
 
 Sin `--confirmar` el CLI no ejecuta nada y te dice qué haría. Antes de añadir `--confirmar`, dile al usuario el jugador, el importe y el efecto, y espera su confirmación. Los IDs salen del JSON de `todo`: no te los inventes.
 

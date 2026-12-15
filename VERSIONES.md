@@ -5,6 +5,17 @@ Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
 función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
 aquí y en Novedades de `MUSE.md`.
 
+## v2.9.0 — 2026-12-15
+- Auditoría completa de endpoints: lecturas nuevas en servidor y CLI —
+  detalle de ofertas recibidas con importe e ID (`ofertas`, y dentro de
+  `todo --json` como `ofertasRecibidas`), historial de mercado
+  (`historial-mercado`, también en `todo`), actividad paginada, equipos de
+  la liga, clasificación y once por jornada, calendario por jornada,
+  histórico de valor, detalle de jugador en la liga, estado de blindaje y
+  usuario.
+- Oferta directa por un jugador rival no anunciado (`accion direct-offer`)
+  y guardar el once por CLI (`guardar-once`), siempre con `--confirmar`.
+
 ## v2.8.0 — 2026-12-15
 - Acciones de mercado que faltaban, en servidor y CLI: retirar un jugador
   del mercado (`unlist-player`), aceptar/rechazar ofertas recibidas
