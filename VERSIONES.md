@@ -5,6 +5,14 @@ Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
 función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
 aquí y en Novedades de `MUSE.md`.
 
+## v2.9.1 — 2026-12-15
+- Regla aprendida de un error real: avisar antes si un jugador propio tiene
+  la cláusula igual o muy cerca de su valor de mercado y se desbloquea,
+  para subir la cláusula (el blindaje dura 24/48 h y es un parche). Caso
+  Agoumé, clausulado por su valor exacto el 2026-12-15.
+- Antes de un clausulazo, comprobar hueco en plantilla (24/24 máximo;
+  lección Rosier el mismo día).
+
 ## v2.9.0 — 2026-12-15
 - Auditoría completa de endpoints: lecturas nuevas en servidor y CLI —
   detalle de ofertas recibidas con importe e ID (`ofertas`, y dentro de
