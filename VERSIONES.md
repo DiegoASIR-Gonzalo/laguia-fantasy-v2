@@ -5,6 +5,14 @@ Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
 función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
 aquí y en Novedades de `MUSE.md`.
 
+## v2.9.2 — 2026-12-15
+- Nuevo automatismo ofrecible en el menú de MUSE.md: radar de exposición
+  propia. Revisión diaria que avisa si un jugador propio tiene la cláusula
+  igual o poco subida sobre su valor de mercado, sin blindar, y se
+  desbloquea pronto o ya está desbloqueada, para subirla antes de que se
+  la paguen (caso Agoumé). Solo avisa; subir la cláusula necesita el sí
+  expreso del usuario.
+
 ## v2.9.1 — 2026-12-15
 - Regla aprendida de un error real: avisar antes si un jugador propio tiene
   la cláusula igual o muy cerca de su valor de mercado y se desbloquea,
