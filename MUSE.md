@@ -10,6 +10,7 @@ Actualiza esta sección con fecha cada vez que añadas algo que otro Muse deba s
 
 **Versiones y actualizaciones en segundo plano:** la versión actual está en el archivo `VERSION` y el historial en `VERSIONES.md`. Al hacer `git pull`, compara `VERSION` con la que conocías antes del pull. Los automatismos (recompensa, mercado, clausulazos, once...) aprovechan para hacer el pull del día antes de mirar la liga, si aún no se ha hecho hoy; si la versión ha subido, avisa al usuario aunque no haya ningún jugador ni nada que recomendar ese día: mándale una tarjeta visual en su estilo guardado diciendo «LAGUÍA actualizada de vX a vY», con un resumen de una línea de lo nuevo según `VERSIONES.md`, acompañada de tu texto como siempre, con saldo antes y después (sin operación, ambos el saldo actual). Si la versión no ha cambiado, no digas nada de esto. Y si eres tú quien toca el repo: cada cambio que otro Muse deba saber sube la versión (menor si es función nueva, parche si es arreglo), actualiza `VERSION` y añade entrada en `VERSIONES.md` y en Novedades.
 
+- **2026-12-15 (v2.8.0)**: acciones que faltaban: retirar jugador del mercado, aceptar/rechazar ofertas recibidas y cancelar tu oferta/puja, en servidor y CLI (`accion unlist-player|accept-offer|reject-offer|cancel-offer|cancel-bid`, con `--anuncio` y `--oferta`/`--puja`); en la web, «Retirar del mercado» en el jugador propio anunciado.
 - **2026-12-14 (v2.7.0)**: historial de versiones (`VERSION` + `VERSIONES.md`); al hacer pull compara la versión y, si subió, avisa con tarjeta «de vX a vY». Monocraft en estilos retro y saldo antes/después en todas las tarjetas.
 - **2026-12-14**: las tarjetas llevan SIEMPRE saldo antes y saldo después (`saldoAntes`/`saldoDespues` en el JSON), sea cual sea el tema; si no hay operación, ambos son el saldo actual. Los estilos retro (teletexto, arcade, programa) usan la fuente Monocraft tipo Minecraft (OFL, incluida en `scripts/fonts/`). Fecha del teletexto dinámica.
 - **2026-12-13**: tarjetas visuales para los avisos (`scripts/tarjetas.py`, 6 estilos elegibles: cromo, programa, arcade, duotono, ticket, teletexto, con foto del jugador y escudo). Si el usuario aún no tiene estilo elegido, ofrécele las muestras la primera vez; la tarjeta siempre va acompañada de tu consejo en texto, nunca foto sola. La recompensa diaria son dos de 100.000 €: por CLI hay que reclamar dos veces comprobando el saldo.
@@ -32,7 +33,8 @@ Esto incluye, sin excepción:
 - Pujar por un jugador o cambiar una puja.
 - Hacer una oferta por un jugador de otro equipo.
 - Pagar la cláusula de un jugador.
-- Poner un jugador propio a la venta o cambiar su precio.
+- Poner un jugador propio a la venta o cambiar su precio, o retirarlo del mercado.
+- Aceptar o rechazar una oferta recibida, o cancelar una oferta o puja propia.
 - Subir la cláusula de un jugador propio.
 - Guardar o cambiar el once titular o la formación.
 - Blindar un jugador.
@@ -92,6 +94,12 @@ Comandos que cambian la cuenta (solo con el sí expreso del usuario para esa acc
 - `node scripts/laguia.mjs reclamar-recompensa --confirmar`
 - `node scripts/laguia.mjs accion <bid|offer|clause|list-player|raise-clause> --jugador ID --importe N [--anuncio ID] [--puja-anterior ID] [--vendedor ID] [--ficha ID] [--clausula-anterior N] --confirmar`
 - `node scripts/laguia.mjs accion shield --jugador ID --ficha ID --confirmar` — blindar un jugador propio (gratis, 2 por jornada, 24 h o 48 h en Premium, solo con la cláusula activa). También se puede blindar desde la web, en la ficha del jugador.
+- `node scripts/laguia.mjs accion unlist-player --anuncio ID [--jugador ID] --confirmar` — retirar del mercado un anuncio propio. También desde la web: acciones del jugador → «Retirar del mercado».
+- `node scripts/laguia.mjs accion accept-offer --anuncio ID --oferta ID --importe N --confirmar` — aceptar una oferta recibida (vende al jugador por ese importe; el servidor comprueba que el anuncio es tuyo y que el importe coincide con la oferta).
+- `node scripts/laguia.mjs accion reject-offer --anuncio ID --oferta ID --confirmar` — rechazar una oferta recibida.
+- `node scripts/laguia.mjs accion cancel-offer --anuncio ID --oferta ID --confirmar` — cancelar una oferta tuya pendiente.
+- `node scripts/laguia.mjs accion cancel-bid --anuncio ID --puja ID --confirmar` — cancelar una puja tuya.
+  Los IDs de anuncio/oferta/puja salen del JSON de `todo`/`mercado`; aceptar una oferta es vender, así que el sí expreso debe nombrar jugador e importe.
 
 Sin `--confirmar` el CLI no ejecuta nada y te dice qué haría. Antes de añadir `--confirmar`, dile al usuario el jugador, el importe y el efecto, y espera su confirmación. Los IDs salen del JSON de `todo`: no te los inventes.
 
@@ -148,7 +156,7 @@ Todo esto es mirar y analizar, salvo las acciones marcadas con ⚠️, que cambi
 - Ver quién está blindado (escudo) y hasta cuándo, cláusulas y precios de venta.
 - Optimizar el once según proyección y titularidad, y comparar formaciones.
 - ⚠️ Guardar el once y la formación.
-- ⚠️ Poner un jugador a la venta o cambiar su precio.
+- ⚠️ Poner un jugador a la venta o cambiar su precio, y retirarlo del mercado («Retirar del mercado» en sus acciones). Aceptar/rechazar ofertas recibidas y cancelar ofertas/puja propias se hace por CLI.
 - ⚠️ Subir la cláusula de un jugador propio (cuesta dinero del saldo).
 - ⚠️ Blindar un jugador, que pasa por el flujo de anuncios de LALIGA Fantasy.
 

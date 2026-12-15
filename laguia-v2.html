@@ -1731,6 +1731,31 @@ function listedByMe(player) {
   listing.id === player.id && ownPlayer(listing) && (!dated(listing.expires) || future(listing.expires)));
 }
 
+function ownListingId(player) {
+ const rosterListing = player.raw?.playerTeam?.playerMarket ?? player.raw?.playerMarket;
+ if (rosterListing?.id) return String(rosterListing.id);
+ const row = S.market.find(listing => listing.id === player.id && ownPlayer(listing));
+ return row?.listing ? String(row.listing) : '';
+}
+
+function openUnlist(player) {
+ const league = S.league;
+ if (S.demo || !canTrade() || !ownPlayer(player)) return;
+ if (tradeInFlight.has(league.id)) return toast('Hay una operación en curso en esta liga.',true);
+ const listingId = ownListingId(player);
+ if (!listingId) return toast('Actualiza la liga para comprobar el anuncio.',true);
+ tradeDraft = {league, player, action: 'unlist-player', listingId};
+ overlay(`<div class="modal-top"><h2>Retirar del mercado</h2>
+  <button class="icon-btn" data-action="close-overlay" aria-label="Cerrar">${icon('close')}</button></div>
+  <p><strong>${e(player.name)}</strong> · ${e(league.name)}</p>
+  <p class="hint">El jugador dejará de estar anunciado y seguirá en tu plantilla. Las ofertas recibidas dejarán de estar disponibles.</p>
+  <div id="trade-error" role="alert"></div>
+  <div class="trade-actions">
+   <button class="btn" data-action="close-overlay">Cancelar</button>
+   <button class="btn primary" data-action="confirm-trade">Retirar del mercado</button>
+  </div>`,true,'Retirar del mercado');
+}
+
 function openOwnTrade(player, action, smart = false) {
  const league = S.league;
  if (!S.demo && (!canTrade() || !player.privateId || !ownPlayer(player))) return;
@@ -1858,7 +1883,7 @@ async function submitTrade(button) {
  const draft = tradeDraft;
  if (!draft || !canTrade() || !sameLeague(draft.league) || tradeInFlight.has(draft.league.id)) return;
  const {league, player, action, amount} = draft;
- const body = {leagueId: league.id, playerId: player.id, action, amount};
+ const body = {leagueId: league.id, playerId: player.id, action, ...(action === 'unlist-player' ? {listingId: draft.listingId} : {amount})};
  if (action === 'clause') Object.assign(body,{sellerId: player.ownerTeamId, slotId: player.privateId});
  else if (ownTrade(action)) Object.assign(body,{slotId: player.privateId,
   ...(action === 'raise-clause' ? {previousClause: player.clause} : {})});
@@ -1871,7 +1896,7 @@ async function submitTrade(button) {
   await api('/api/league',{method:'POST',body:JSON.stringify(body)});
   if (!sameLeague(league)) return;
   if (action === 'clause') S.rivalRosters.delete(player.ownerTeamId);
-  else if (!ownTrade(action)) S.recentTrades.set(player.listing,{amount,until:Date.now()+30000});
+  else if (!ownTrade(action) && action !== 'unlist-player') S.recentTrades.set(player.listing,{amount,until:Date.now()+30000});
   if (tradeDraft === draft) closeOverlay();
   await loadPrivateLeague();
   if (sameLeague(league)) toast({
@@ -1879,6 +1904,7 @@ async function submitTrade(button) {
    bid: 'LALIGA ha confirmado tu puja.',
    offer: 'LALIGA ha confirmado tu oferta.',
    'list-player': 'LaLiga ha añadido al jugador al mercado.',
+   'unlist-player': 'Jugador retirado del mercado.',
    'raise-clause': 'LaLiga ha confirmado la nueva cláusula.',
   }[action]);
  } catch (error) {
@@ -2348,6 +2374,7 @@ function squadPlayerActions(p, canPlace) {
   <option value="">Acciones</option>
   <option value="raise-clause" ${clause ? '' : 'disabled'}>Subir cláusula</option>
   <option value="list-player" ${listable ? '' : 'disabled'}>${listed ? 'Ya está en el mercado' : 'Añadir al mercado'}</option>
+  <option value="unlist-player" ${listed && own && !S.demo ? '' : 'disabled'}>Retirar del mercado</option>
   <option value="smart-sale" ${listable ? '' : 'disabled'}>Añadir al mercado · Inteligente</option>
   <option value="shield" ${shield ? '' : 'disabled'}>${shielded ? 'Blindado' : 'Blindar'}</option>
   <option value="place" ${canPlace && !S.lineupSaving ? '' : 'disabled'}>${placing ? 'Cancelar colocación' : 'Colocar'}</option>

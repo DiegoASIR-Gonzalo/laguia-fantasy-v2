@@ -231,6 +231,54 @@ async function marketAction(input, member, session, fetcher) {
   return {path: previous ? path + '/' + previous : path, method: previous ? 'PUT' : 'POST', body: {money: amount}};
 }
 
+async function marketManageAction(input, member, session, fetcher) {
+  const {id, teamId} = member;
+  const {action, listingId, playerId, amount, offerId, bidId} = input;
+  if (!validId(listingId)) throw fail(400, 'No se ha identificado el anuncio.');
+  if ((action === 'accept-offer' || action === 'reject-offer' || action === 'cancel-offer') && !validId(offerId)) {
+    throw fail(400, 'No se ha identificado la oferta.');
+  }
+  if (action === 'cancel-bid' && !validId(bidId)) throw fail(400, 'No se ha identificado la puja.');
+  const marketPath = competition + '/league/' + id + '/market';
+  const market = list(await gameRead(marketPath, session, fetcher));
+  const listing = market.find(row => String(row.id) === listingId &&
+    (!playerId || String(masterOf(row).id ?? row.playerId ?? '') === playerId));
+  if (!listing) throw fail(409, 'El anuncio ya no está disponible. Actualiza el mercado.');
+  const seller = String(listing.sellerTeam?.id ?? listing.sellerTeamId ?? '');
+  const own = seller === teamId;
+  if (action === 'unlist-player') {
+    if (!own) throw fail(409, 'Ese anuncio no es de tu equipo.');
+    return {path: marketPath + '/' + listingId + '/delete', method: 'DELETE'};
+  }
+  if (action === 'accept-offer' || action === 'reject-offer') {
+    if (!own) throw fail(409, 'Solo puedes responder a ofertas por jugadores de tu equipo.');
+    const offers = list(listing.offers ?? listing.receivedOffers ?? []);
+    const offer = offers.find(row => String(row.id ?? row.offer?.id ?? '') === offerId);
+    if (offers.length && !offer) throw fail(409, 'La oferta ya no está disponible. Actualiza el mercado.');
+    if (action === 'accept-offer' && offer) {
+      const offerAmount = numeric(offer.money ?? offer.amount ?? offer.offerMoney ?? offer.offer?.money);
+      if (offerAmount !== null && offerAmount !== amount) {
+        throw fail(409, 'El importe de la oferta ha cambiado. Actualiza el mercado.');
+      }
+    }
+    return {
+      path: marketPath + '/' + listingId + '/offer/' + offerId + (action === 'accept-offer' ? '/accept' : '/reject'),
+      method: 'POST',
+      ...(action === 'accept-offer' ? {body: {offerMoney: amount}} : {}),
+    };
+  }
+  if (own) throw fail(400, 'El jugador está en tu equipo.');
+  const previous = bidRecord(listing);
+  if (action === 'cancel-offer') {
+    if (listing.discr !== 'marketPlayerTeam') throw fail(409, 'El anuncio ya no admite ofertas.');
+    if (previous !== offerId) throw fail(409, 'Tu oferta ha cambiado. Actualiza el mercado.');
+    return {path: marketPath + '/' + listingId + '/offer/' + offerId + '/cancel', method: 'DELETE'};
+  }
+  if (listing.discr !== 'marketPlayerLeague') throw fail(409, 'El anuncio ya no admite pujas.');
+  if (previous !== bidId) throw fail(409, 'Tu puja ha cambiado. Actualiza el mercado.');
+  return {path: marketPath + '/' + listingId + '/bid/' + bidId + '/cancel', method: 'DELETE'};
+}
+
 async function clauseAction(input, member, session, fetcher) {
   const {id, teamId} = member;
   const {sellerId, slotId, playerId, amount} = input;
@@ -335,9 +383,13 @@ async function ownPlayerAction(input, member, session, fetcher) {
 async function submitLeagueAction(input, session, fetcher) {
   const {action, leagueId, playerId, amount} = input ?? {};
   const reward = action === 'reward';
-  if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause', 'shield'].includes(action) || !validId(leagueId) ||
-      (!reward && action !== 'shield' && (!validId(playerId) || !positiveAmount(amount))) ||
-      (action === 'shield' && !validId(playerId))) {
+  const manage = ['unlist-player', 'accept-offer', 'reject-offer', 'cancel-offer', 'cancel-bid'].includes(action);
+  if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause', 'shield',
+        'unlist-player', 'accept-offer', 'reject-offer', 'cancel-offer', 'cancel-bid'].includes(action) || !validId(leagueId) ||
+      (!reward && !manage && action !== 'shield' && (!validId(playerId) || !positiveAmount(amount))) ||
+      (action === 'shield' && !validId(playerId)) ||
+      (action === 'accept-offer' && !positiveAmount(amount)) ||
+      (manage && playerId !== undefined && !validId(playerId))) {
     throw fail(400, 'Operación, jugador o importe no válido.');
   }
   const member = await leagueMember(leagueId, session, fetcher);
@@ -351,6 +403,7 @@ async function submitLeagueAction(input, session, fetcher) {
     let operation;
     if (action === 'clause') operation = await clauseAction(input, member, session, fetcher);
     else if (action === 'list-player' || action === 'raise-clause' || action === 'shield') operation = await ownPlayerAction(input, member, session, fetcher);
+    else if (manage) operation = await marketManageAction(input, member, session, fetcher);
     else operation = await marketAction(input, member, session, fetcher);
     const {path, method, body} = operation;
     const response = await official(path, session, fetcher, {method, body})

@@ -55,7 +55,7 @@ node scripts/laguia.mjs recompensa      # estado de la recompensa diaria
 
 `todo` reúne sesión, ligas, clasificación, plantilla, saldo, once, mercado, actividad, recompensa, jornada, calendario, catálogo de jugadores, equipos, probabilidades de titularidad y variación diaria de valor, sin recortar campos: cláusulas, blindajes, bloqueos y expiraciones van dentro del JSON.
 
-Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause|shield`) exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
+Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause|shield|unlist-player|accept-offer|reject-offer|cancel-offer|cancel-bid`) exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
 
 ## Fuentes y límites de validación
 

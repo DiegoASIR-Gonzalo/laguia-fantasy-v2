@@ -167,6 +167,11 @@ const ACTIONS = {
   'list-player': 'poner a la venta',
   'raise-clause': 'subir la cláusula',
   shield: 'blindar',
+  'unlist-player': 'retirar al jugador del mercado',
+  'accept-offer': 'aceptar la oferta recibida y vender al jugador',
+  'reject-offer': 'rechazar la oferta recibida',
+  'cancel-offer': 'cancelar tu oferta',
+  'cancel-bid': 'cancelar tu puja',
 };
 
 const b64urlToBytes = s => Uint8Array.from(Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
@@ -374,7 +379,20 @@ async function main() {
         sellerId: flags.vendedor ? String(flags.vendedor) : undefined,
         slotId: flags.ficha ? String(flags.ficha) : undefined,
         previousClause: flags['clausula-anterior'] ? Number(flags['clausula-anterior']) : undefined,
+        offerId: flags.oferta ? String(flags.oferta) : undefined,
+        bidId: flags.puja ? String(flags.puja) : undefined,
       };
+      const required = {
+        'unlist-player': ['anuncio'],
+        'accept-offer': ['anuncio', 'oferta', 'importe'],
+        'reject-offer': ['anuncio', 'oferta'],
+        'cancel-offer': ['anuncio', 'oferta'],
+        'cancel-bid': ['anuncio', 'puja'],
+      }[action];
+      if (required) {
+        const missing = required.filter(k => !flags[k]);
+        if (missing.length) throw new Error('Faltan flags: ' + missing.map(k => '--' + k).join(', ') + '. Los IDs salen del JSON de todo/mercado.');
+      }
       if (!flags.confirmar) throw new Error(`No se ha ejecutado nada. Esto va a ${ACTIONS[action]}: ${JSON.stringify(body)}. Repite con --confirmar solo si el usuario lo ha pedido expresamente, con ese jugador y ese importe.`);
       print(await request('/api/assistant/league', {method: 'POST', body}));
       break;
@@ -398,6 +416,10 @@ async function main() {
   accion <bid|offer|clause|list-player|raise-clause|shield> --jugador ID --importe N
          [--anuncio ID] [--puja-anterior ID] [--vendedor ID] [--ficha ID]
          [--clausula-anterior N] [--liga ID] --confirmar
+  accion unlist-player --anuncio ID [--jugador ID] --confirmar
+  accion accept-offer --anuncio ID --oferta ID --importe N --confirmar
+  accion reject-offer|cancel-offer --anuncio ID --oferta ID --confirmar
+  accion cancel-bid --anuncio ID --puja ID --confirmar
 
 Añade --json a cualquier comando de lectura para la salida completa en crudo.
 Las acciones que cambian tu liga exigen --confirmar y el sí expreso del usuario.`);
