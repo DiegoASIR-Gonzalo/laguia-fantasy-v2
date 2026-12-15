@@ -317,3 +317,42 @@ test('cancelling your own bid or offer checks it is still yours', async () => {
   assert.deepEqual(await call({action: 'cancel-offer', leagueId: league, listingId: 'entry-8', offerId: 'offer-2'}), [200, {ok: true}]);
   assert.deepEqual(requests.at(-1), {key: cancelOffer, body: undefined});
 });
+
+test('new read endpoints are whitelisted and unknown ones still rejected', async () => {
+  const reads = [
+    '/v4/user/me',
+    competition.replace('/api', '') + '/league/' + league + '/playerTeam/slot-1/offer',
+    competition.replace('/api', '') + '/league/' + league + '/market/history',
+    competition.replace('/api', '') + '/league/' + league + '/player-team/slot-1/check-shield',
+    competition.replace('/api', '') + '/leagues/' + league + '/standing/16',
+    competition.replace('/api', '') + '/leagues/' + league + '/teams',
+    competition.replace('/api', '') + '/leagues/' + league + '/activity/2',
+    competition.replace('/api', '') + '/player/42/league/' + league,
+    competition.replace('/api', '') + '/teams/' + own + '/lineup/week/16',
+  ];
+  const overrides = {};
+  for (const path of reads) overrides['GET /api' + path] = [{ok: path}];
+  const {requests, call} = await fixture(overrides);
+  for (const path of reads) {
+    const [status, body] = await call(null, {url: '/api/data?path=' + encodeURIComponent(path)});
+    assert.equal(status, 200, path);
+    assert.deepEqual(body, [{ok: path}]);
+  }
+  assert.equal(requests.length, reads.length);
+  const [status] = await call(null, {
+    url: '/api/data?path=' + encodeURIComponent('/v1/competition/1/league/' + league + '/market/entry-7/bid'),
+  });
+  assert.equal(status, 400);
+});
+
+test('direct offer verifies rival ownership and balance before posting the slot', async () => {
+  const path = 'POST ' + market + '/direct-offer';
+  const offer = {action: 'direct-offer', leagueId: league, playerId: '42', sellerId: rival, slotId: 'slot-2', amount: 3000000};
+  const {requests, call} = await fixture({[path]: {ok: true}});
+  assert.equal((await call({...offer, slotId: 'slot-9'}))[0], 409);
+  assert.equal((await call({...offer, amount: 9000000}))[0], 409);
+  assert.equal((await call({...offer, sellerId: own}))[0], 400);
+  assert.equal(requests.some(request => request.key === path), false);
+  assert.deepEqual(await call(offer), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {key: path, body: {playerId: 'slot-2', money: 3000000}});
+});

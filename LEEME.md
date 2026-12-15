@@ -51,11 +51,14 @@ node scripts/laguia.mjs resumen --json  # resumen con todo en crudo
 node scripts/laguia.mjs plantilla       # valor, cláusula y blindajes
 node scripts/laguia.mjs mercado         # precios, pujas y tiempos
 node scripts/laguia.mjs recompensa      # estado de la recompensa diaria
+node scripts/laguia.mjs ofertas         # ofertas recibidas con importe e ID
+node scripts/laguia.mjs historial-mercado # historial de operaciones
+node scripts/laguia.mjs actividad 1     # actividad de la liga paginada
 ```
 
 `todo` reúne sesión, ligas, clasificación, plantilla, saldo, once, mercado, actividad, recompensa, jornada, calendario, catálogo de jugadores, equipos, probabilidades de titularidad y variación diaria de valor, sin recortar campos: cláusulas, blindajes, bloqueos y expiraciones van dentro del JSON.
 
-Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause|shield|unlist-player|accept-offer|reject-offer|cancel-offer|cancel-bid`) exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
+Las acciones que cambian la liga (`reclamar-recompensa` y `accion bid|offer|clause|list-player|raise-clause|shield|unlist-player|accept-offer|reject-offer|cancel-offer|cancel-bid|direct-offer`) y `guardar-once` exigen `--confirmar`; sin él, el CLI no ejecuta nada y explica qué haría. Ver `MUSE.md` para la guía completa del asistente y la regla de no actuar sin el sí expreso del usuario.
 
 ## Fuentes y límites de validación
 

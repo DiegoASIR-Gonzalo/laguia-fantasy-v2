@@ -279,6 +279,35 @@ async function marketManageAction(input, member, session, fetcher) {
   return {path: marketPath + '/' + listingId + '/bid/' + bidId + '/cancel', method: 'DELETE'};
 }
 
+// Oferta directa por un jugador rival que NO está anunciado en el mercado:
+// upstream la clave es la ficha (playerTeamId), no un anuncio.
+async function directOfferAction(input, member, session, fetcher) {
+  const {id, teamId} = member;
+  const {sellerId, slotId, playerId, amount} = input;
+  if (!validId(sellerId) || !validId(slotId)) throw fail(400, 'Falta el equipo rival o la ficha del jugador.');
+  if (sellerId === teamId) throw fail(400, 'El jugador ya está en tu equipo.');
+  const leaguePath = competition + '/leagues/' + id;
+  const [standings, roster, money] = await Promise.all([
+    gameRead(leaguePath + '/standing', session, fetcher),
+    gameRead(leaguePath + '/teams/' + sellerId, session, fetcher),
+    gameRead(competition + '/teams/' + teamId + '/money', session, fetcher),
+  ]);
+  if (!list(standings).some(row => standingTeamId(row) === sellerId)) {
+    throw fail(409, 'El equipo del jugador ya no figura en esta liga.');
+  }
+  if (!rosterEntry(roster, playerId, slotId)) {
+    throw fail(409, 'El jugador ya no está en ese equipo. Vuelve a abrir la plantilla rival.');
+  }
+  const balance = numeric(money.teamMoney ?? money.balance ?? money.money ?? money.availableMoney);
+  if (balance === null) throw fail(502, 'No se ha podido comprobar el saldo de tu equipo.');
+  if (balance < amount) throw fail(409, 'Tu saldo actual no cubre la oferta.');
+  return {
+    path: competition + '/league/' + id + '/market/direct-offer',
+    method: 'POST',
+    body: {playerId: slotId, money: amount},
+  };
+}
+
 async function clauseAction(input, member, session, fetcher) {
   const {id, teamId} = member;
   const {sellerId, slotId, playerId, amount} = input;
@@ -383,9 +412,9 @@ async function ownPlayerAction(input, member, session, fetcher) {
 async function submitLeagueAction(input, session, fetcher) {
   const {action, leagueId, playerId, amount} = input ?? {};
   const reward = action === 'reward';
-  const manage = ['unlist-player', 'accept-offer', 'reject-offer', 'cancel-offer', 'cancel-bid'].includes(action);
+  const manage = ['unlist-player', 'accept-offer', 'reject-offer', 'cancel-offer', 'cancel-bid', 'direct-offer'].includes(action);
   if (!['bid', 'offer', 'clause', 'reward', 'list-player', 'raise-clause', 'shield',
-        'unlist-player', 'accept-offer', 'reject-offer', 'cancel-offer', 'cancel-bid'].includes(action) || !validId(leagueId) ||
+        'unlist-player', 'accept-offer', 'reject-offer', 'cancel-offer', 'cancel-bid', 'direct-offer'].includes(action) || !validId(leagueId) ||
       (!reward && !manage && action !== 'shield' && (!validId(playerId) || !positiveAmount(amount))) ||
       (action === 'shield' && !validId(playerId)) ||
       (action === 'accept-offer' && !positiveAmount(amount)) ||
@@ -402,6 +431,7 @@ async function submitLeagueAction(input, session, fetcher) {
     }
     let operation;
     if (action === 'clause') operation = await clauseAction(input, member, session, fetcher);
+    else if (action === 'direct-offer') operation = await directOfferAction(input, member, session, fetcher);
     else if (action === 'list-player' || action === 'raise-clause' || action === 'shield') operation = await ownPlayerAction(input, member, session, fetcher);
     else if (manage) operation = await marketManageAction(input, member, session, fetcher);
     else operation = await marketAction(input, member, session, fetcher);
@@ -557,7 +587,7 @@ export async function handleApi(request,env,fetcher=fetch){const url=new URL(req
  }
  if(url.pathname!=='/api/data'&&url.pathname!=='/api/assistant/data')return json({error:'Ruta no encontrada.'},404);
  const path=url.searchParams.get('path')||'';const publicPath=/^\/v1\/competition\/1\/(players|player\/[\w-]+(?:\/market-value)?|week\/current|calendar)$/.test(path)||path==='/v3/teams-master';
- const privateRead=/^\/v1\/competition\/1\/(leagues|leagues\/[\w-]+\/(standing|teams\/[\w-]+|activity\/0)|league\/[\w-]+\/market|teams\/[\w-]+\/(money|lineup))$/.test(path);
+ const privateRead=path==='/v4/user/me'||/^\/v1\/competition\/1\/(leagues|leagues\/[\w-]+\/(standing(?:\/\d{1,2})?|teams(?:\/[\w-]+)?|activity\/\d{1,3})|league\/[\w-]+\/(market(?:\/history)?|playerTeam\/[\w-]+\/offer|player-team\/[\w-]+\/check-shield)|player\/[\w-]+\/league\/[\w-]+|teams\/[\w-]+\/(money|lineup(?:\/week\/\d{1,2})?))$/.test(path);
  const lineup=path.match(/^\/v1\/competition\/1\/teams\/([\w-]+)\/lineup$/);
  if(!publicPath&&!privateRead)return json({error:'Consulta no admitida.'},400);
  const assistantData=url.pathname==='/api/assistant/data';const s=assistantData?await assistantSession(request,env,fetcher,headers):publicPath?null:await sessionFrom(request,env,fetcher,headers);if((assistantData||!publicPath)&&!s)return new Response(JSON.stringify({error:assistantData?'El token de asistente no es válido o ha caducado. Vincula de nuevo tu cuenta.':'Tu acceso ha caducado. Vuelve a conectar tu cuenta.',authenticated:false}),{status:401,headers});
