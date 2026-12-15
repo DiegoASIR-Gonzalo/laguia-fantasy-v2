@@ -267,3 +267,53 @@ test('shielding an own player rechecks ownership, clause and current protection'
     assert.equal(blocked.requests.some(request => request.key === path), false);
   }
 });
+
+test('unlisting and answering offers verify the listing is yours', async () => {
+  const ownListing = {
+    id: 'entry-9', discr: 'marketPlayerTeam', salePrice: '1050000',
+    sellerTeam: {id: own}, playerMaster: {id: '14', marketValue: '1000000'},
+    offers: [{id: 'offer-1', money: 1100000}],
+  };
+  const del = 'DELETE ' + market + '/entry-9/delete';
+  const accept = 'POST ' + market + '/entry-9/offer/offer-1/accept';
+  const reject = 'POST ' + market + '/entry-9/offer/offer-1/reject';
+  const {requests, call} = await fixture({
+    ['GET ' + market]: [ownListing], [del]: {ok: true}, [accept]: {ok: true}, [reject]: {ok: true},
+  });
+  // Anuncio inexistente o de otro: no se toca nada.
+  assert.equal((await call({action: 'unlist-player', leagueId: league, listingId: 'nope'}))[0], 409);
+  assert.equal((await call({action: 'accept-offer', leagueId: league, listingId: 'entry-9', offerId: 'otra', amount: 1100000}))[0], 409);
+  assert.equal((await call({action: 'accept-offer', leagueId: league, listingId: 'entry-9', offerId: 'offer-1', amount: 900000}))[0], 409);
+  assert.equal(requests.some(r => r.key === del || r.key === accept), false);
+
+  assert.deepEqual(await call({action: 'reject-offer', leagueId: league, listingId: 'entry-9', offerId: 'offer-1'}), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {key: reject, body: undefined});
+  assert.deepEqual(await call({action: 'accept-offer', leagueId: league, listingId: 'entry-9', offerId: 'offer-1', amount: 1100000}), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {key: accept, body: {offerMoney: 1100000}});
+  assert.deepEqual(await call({action: 'unlist-player', leagueId: league, playerId: '14', listingId: 'entry-9'}), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {key: del, body: undefined});
+
+  const rival = await fixture({['GET ' + market]: [{...ownListing, sellerTeam: {id: 'T2'}}]});
+  assert.equal((await rival.call({action: 'unlist-player', leagueId: league, listingId: 'entry-9'}))[0], 409);
+  assert.equal(rival.requests.some(r => r.key === del), false);
+});
+
+test('cancelling your own bid or offer checks it is still yours', async () => {
+  const leagueListing = {...listing, bid: {id: 'bid-1', money: 1500000}};
+  const teamListing = {
+    id: 'entry-8', discr: 'marketPlayerTeam', salePrice: '2000000',
+    sellerTeam: {id: 'T2'}, playerMaster: {id: '55'}, offer: {id: 'offer-2', money: 2100000},
+  };
+  const cancelBid = 'DELETE ' + market + '/entry-7/bid/bid-1/cancel';
+  const cancelOffer = 'DELETE ' + market + '/entry-8/offer/offer-2/cancel';
+  const {requests, call} = await fixture({
+    ['GET ' + market]: [leagueListing, teamListing], [cancelBid]: {ok: true}, [cancelOffer]: {ok: true},
+  });
+  assert.equal((await call({action: 'cancel-bid', leagueId: league, listingId: 'entry-7', bidId: 'otra'}))[0], 409);
+  assert.equal((await call({action: 'cancel-offer', leagueId: league, listingId: 'entry-8', offerId: 'otra'}))[0], 409);
+  assert.equal(requests.some(r => r.key === cancelBid || r.key === cancelOffer), false);
+  assert.deepEqual(await call({action: 'cancel-bid', leagueId: league, listingId: 'entry-7', bidId: 'bid-1'}), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {key: cancelBid, body: undefined});
+  assert.deepEqual(await call({action: 'cancel-offer', leagueId: league, listingId: 'entry-8', offerId: 'offer-2'}), [200, {ok: true}]);
+  assert.deepEqual(requests.at(-1), {key: cancelOffer, body: undefined});
+});

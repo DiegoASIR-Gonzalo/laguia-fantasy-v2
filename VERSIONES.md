@@ -5,6 +5,14 @@ Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
 función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
 aquí y en Novedades de `MUSE.md`.
 
+## v2.8.0 — 2026-12-15
+- Acciones de mercado que faltaban, en servidor y CLI: retirar un jugador
+  del mercado (`unlist-player`), aceptar/rechazar ofertas recibidas
+  (`accept-offer`/`reject-offer`) y cancelar tu oferta o tu puja
+  (`cancel-offer`/`cancel-bid`), siempre con `--confirmar` y el sí expreso.
+- En la web, «Retirar del mercado» en las acciones del jugador propio
+  anunciado. Aceptar/rechazar ofertas y cancelar pujas/ofertas, por CLI.
+
 ## v2.7.0 — 2026-12-14
 - Letra Monocraft en los estilos retro de tarjeta (teletexto, arcade, programa).
 - Saldo antes y saldo después en todas las tarjetas, sea cual sea el tema.
