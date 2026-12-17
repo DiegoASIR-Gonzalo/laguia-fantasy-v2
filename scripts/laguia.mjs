@@ -195,6 +195,34 @@ const ACTIONS = {
   'direct-offer': 'hacer una oferta directa por un jugador rival no anunciado',
 };
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Un clausulazo autorizado para el momento en que se desbloquea no puede
+// depender de una tarea programada al minuto siguiente: entre el desbloqueo
+// y ese minuto otro mánager puede pagarlo. Con --a-las el proceso queda
+// preparado, espera hasta el segundo exacto y solo entonces dispara.
+async function scheduledClauseTarget(rawTarget) {
+  if (typeof rawTarget !== 'string' || !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawTarget)) {
+    throw new Error('Uso: --a-las 2026-12-17T16:56:18+01:00 (fecha y hora ISO con zona horaria).');
+  }
+  const target = Date.parse(rawTarget);
+  if (!Number.isFinite(target)) throw new Error('La fecha de --a-las no es válida: ' + rawTarget);
+  const waitMs = target - Date.now();
+  if (waitMs < -60000) {
+    throw new Error('La hora de --a-las ya pasó hace más de un minuto; no ejecuto una autorización vieja. Vuelve a comprobar el jugador y pide un sí nuevo.');
+  }
+  if (waitMs > 2 * 60 * 60 * 1000) {
+    throw new Error('La hora de --a-las está a más de dos horas. Programa la preparación unos minutos antes del desbloqueo y lanza entonces este comando.');
+  }
+  return target;
+}
+
+async function waitUntil(target) {
+  while (Date.now() < target) {
+    await sleep(Math.min(target - Date.now(), 1000));
+  }
+}
+
 const b64urlToBytes = s => Uint8Array.from(Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
 const bytesToB64url = b => Buffer.from(b).toString('base64url');
 
@@ -507,13 +535,36 @@ async function main() {
         'cancel-offer': ['anuncio', 'oferta'],
         'cancel-bid': ['anuncio', 'puja'],
         'direct-offer': ['jugador', 'ficha', 'vendedor', 'importe'],
+        ...(flags['a-las'] ? {clause: ['jugador', 'ficha', 'vendedor', 'importe']} : {}),
       }[action];
       if (required) {
         const missing = required.filter(k => !flags[k]);
         if (missing.length) throw new Error('Faltan flags: ' + missing.map(k => '--' + k).join(', ') + '. Los IDs salen del JSON de todo/mercado.');
       }
-      if (!flags.confirmar) throw new Error(`No se ha ejecutado nada. Esto va a ${ACTIONS[action]}: ${JSON.stringify(body)}. Repite con --confirmar solo si el usuario lo ha pedido expresamente, con ese jugador y ese importe.`);
-      print(await request('/api/assistant/league', {method: 'POST', body}));
+      if (flags['a-las'] && action !== 'clause') {
+        throw new Error('--a-las solo sirve para accion clause, en el segundo exacto en que se desbloquea la cláusula.');
+      }
+      const scheduledTarget = flags['a-las'] ? await scheduledClauseTarget(flags['a-las']) : null;
+      if (!flags.confirmar) throw new Error(`No se ha ejecutado nada. Esto va a ${ACTIONS[action]}${scheduledTarget ? ' a las ' + new Date(scheduledTarget).toISOString() : ''}: ${JSON.stringify(body)}. Repite con --confirmar solo si el usuario lo ha pedido expresamente, con ese jugador y ese importe.`);
+      if (scheduledTarget) {
+        console.error(`Clausulazo preparado para ${new Date(scheduledTarget).toISOString()}. Esperando al segundo exacto; no cierres este proceso.`);
+        await waitUntil(scheduledTarget);
+        // Si el reloj del servidor va unos instantes por detrás, su única
+        // respuesta segura es «todavía bloqueada»: reintenta solo ese caso
+        // durante diez segundos. Cualquier otro error detiene la operación,
+        // porque repetir tras un resultado incierto podría pagar dos veces.
+        for (;;) {
+          try {
+            print(await request('/api/assistant/league', {method: 'POST', body}));
+            break;
+          } catch (error) {
+            if (!/todavía está bloqueada/i.test(error.message) || Date.now() >= scheduledTarget + 10000) throw error;
+            await sleep(250);
+          }
+        }
+      } else {
+        print(await request('/api/assistant/league', {method: 'POST', body}));
+      }
       break;
     }
     default:
@@ -552,6 +603,9 @@ async function main() {
   accion reject-offer|cancel-offer --anuncio ID --oferta ID --confirmar
   accion cancel-bid --anuncio ID --puja ID --confirmar
   accion direct-offer --jugador ID --ficha ID --vendedor ID --importe N --confirmar
+  accion clause --jugador ID --ficha ID --vendedor ID --importe N
+         --a-las 2026-12-17T16:56:18+01:00 --confirmar
+         Espera preparado y paga en el segundo exacto del desbloqueo.
 
 Añade --json a cualquier comando de lectura para la salida completa en crudo.
 Las acciones que cambian tu liga exigen --confirmar y el sí expreso del usuario.`);

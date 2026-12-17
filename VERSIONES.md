@@ -5,6 +5,15 @@ Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
 función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
 aquí y en Novedades de `MUSE.md`.
 
+## v2.10.0 — 2026-12-17
+- Clausulazo al segundo exacto en el CLI: `accion clause` acepta
+  `--a-las <ISO con zona>` junto a jugador, ficha, vendedor, importe y
+  `--confirmar`; el proceso queda preparado, espera hasta el desbloqueo y
+  dispara entonces. Solo reintenta si el servidor responde que la cláusula
+  todavía está bloqueada; cualquier otro error detiene la operación.
+- Regla aprendida del caso Ratiu (2026-12-17): un clausulazo autorizado al
+  desbloqueo nunca se deja para una revisión del minuto siguiente.
+
 ## v2.9.2 — 2026-12-15
 - Nuevo automatismo ofrecible en el menú de MUSE.md: radar de exposición
   propia. Revisión diaria que avisa si un jugador propio tiene la cláusula
