@@ -5,6 +5,16 @@ Cada cambio que otro Muse deba saber sube la versión: menor (2.X.0) si es
 función nueva, parche (2.X.Y) si es arreglo o aclaración, y añade su entrada
 aquí y en Novedades de `MUSE.md`.
 
+## v2.10.1 — 2026-12-19
+- Reglas aprendidas de la jornada 17: once incompleto (menos de 11)
+  al empezar la jornada = cero puntos, igual que saldo negativo;
+  avisar en un solo mensaje con la consecuencia delante.
+- Cierre de cláusulas 24 horas antes de cada jornada, reapertura al
+  empezar; un clausulazo al reabrir no cuenta esa jornada.
+- Preflight de sesión antes de una acción autorizada con hora fija y
+  enlace de revinculación solo cuando el usuario esté listo para
+  aprobarlo (caduca en 5 minutos).
+
 ## v2.10.0 — 2026-12-17
 - Clausulazo al segundo exacto en el CLI: `accion clause` acepta
   `--a-las <ISO con zona>` junto a jugador, ficha, vendedor, importe y
